@@ -62,7 +62,7 @@ td.pos{color:var(--acc);font-weight:600}
 (function(){
 var BY=BYD,kc=BY.kc,fmtIn=BY.fmtIn,parse=BY.parse,esc=BY.esc,pmt=BY.pmt;
 var LS='bydleni-splatit-v1',NB=' ',H=30;
-var DEF={l0:1600000,la:14800000,e:7,r:5.57,i:2.5,f:0.1,term:30,reserve:600000};
+var DEF={l0:1600000,la:14800000,e:7,r:5.57,i:2.5,f:0.1,term:30,reserve:600000,hor:10};
 var L=Object.assign({},DEF);
 try{var o=JSON.parse(localStorage.getItem(LS));if(o)for(var k in DEF){if(typeof o[k]===typeof DEF[k])L[k]=o[k];}}catch(e){}
 function saveL(){try{localStorage.setItem(LS,JSON.stringify(L));}catch(e){}}
@@ -100,7 +100,8 @@ function sim(o,ret,rate){
   var la=o.la,lb=Math.max(0,o.la-o.l0),balA=la,balB=lb,etfA=o.l0,etfB=0,r0=rate(1);
   var payA=pmt(la,r0*100,o.term),payB=pmt(lb,r0*100,o.term),prevR=r0;
   var out={A:[],B:[],d:[],payA:payA,payB:payB};
-  for(var m=1;m<=H*12;m++){
+  var HZ=Math.max(1,Math.min(H,Math.round(o.hor||H)));
+  for(var m=1;m<=HZ*12;m++){
     var r=rate(m);
     if(r!==prevR&&m<=n){var rem=(n-m+1)/12;payA=pmt(balA,r*100,rem);payB=pmt(balB,r*100,rem);prevR=r;}
     var y=Math.ceil(m/12),nom=(1+ret(y))*(1+infl)-1-fee,g=Math.pow(1+Math.max(-0.999,nom),1/12)-1;
@@ -116,7 +117,7 @@ function sim(o,ret,rate){
   }
   return out;
 }
-function breakEven(o){var lo=-0.1,hi=0.25;for(var k=0;k<40;k++){var mid=(lo+hi)/2,q=Object.assign({},o,{e:mid*100});if(sim(q).d[H-1]>0)hi=mid;else lo=mid;}return (lo+hi)/2;}
+function breakEven(o){var lo=-0.1,hi=0.25;for(var k=0;k<40;k++){var mid=(lo+hi)/2,q=Object.assign({},o,{e:mid*100});if((function(r){return r.d[r.d.length-1]>0;})(sim(q)))hi=mid;else lo=mid;}return (lo+hi)/2;}
 function rng(seed){var s=seed;return function(){s=(s*1664525+1013904223)%4294967296;return s/4294967296;};}
 function mc(o,N,mu,sig){
   var R=rng(12345),res={5:[],10:[],20:[],30:[]};
@@ -136,80 +137,129 @@ function panel(id,title,hint,body){return '<section class="panel" aria-labelledb
 function tw(l,t){return '<div class="tw" role="region" aria-label="'+l+'" tabindex="0">'+t+'</div>';}
 function mk(c,n){return '<span class="vh"><span class="mk" aria-hidden="true" style="background:'+c+'"></span>'+esc(n)+'</span>';}
 function nice(x){if(x<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
-function lineChart(series,label,area){
-  var W=640,Hh=300,Lm=52,Rr=14,T=14,Bm=28,mn=0,mx=0;
-  series.forEach(function(s){s.v.forEach(function(v){mn=Math.min(mn,v);mx=Math.max(mx,v);});});
+var CW=640,CH=300,CL=52,CR=14,CT=14,CB=28,CHARTS=[],SEL=null,DATA=null;
+function chartSvg(id,series,label,area,n){
+  var mn=0,mx=0;series.forEach(function(s){s.v.forEach(function(v){mn=Math.min(mn,v);mx=Math.max(mx,v);});});
   var step=nice((mx-mn)/5||1),y0=Math.floor(mn/step)*step,y1=Math.ceil(mx/step)*step;if(y1===y0)y1=y0+step;
-  var X=function(i){return Lm+(W-Lm-Rr)*i/(H-1);},Y=function(v){return T+(Hh-T-Bm)*(1-(v-y0)/(y1-y0));};
-  var s='<svg viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="'+label+'">';
-  for(var v=y0;v<=y1+step/1e6;v+=step)s+='<line x1="'+Lm+'" x2="'+(W-Rr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width="'+(Math.abs(v)<step/1e3?1.8:0.7)+'"/><text x="'+(Lm-6)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:1}).format(v/1e6)+'</text>';
-  [1,5,10,15,20,25,30].forEach(function(yr){s+='<text x="'+X(yr-1)+'" y="'+(Hh-8)+'" text-anchor="middle">'+yr+'</text>';});
-  series.forEach(function(sr,k){var d='';sr.v.forEach(function(v,i){d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);});
-    if(area)s+='<path d="'+d+'L'+X(H-1)+' '+Y(0)+'L'+X(0)+' '+Y(0)+'Z" fill="'+sr.c+'" opacity=".12"/>';
+  var X=function(i){return n>1?CL+(CW-CL-CR)*i/(n-1):CL;},Y=function(v){return CT+(CH-CT-CB)*(1-(v-y0)/(y1-y0));};
+  var s='<svg viewBox="0 0 '+CW+' '+CH+'" role="img" aria-label="'+label+'" style="touch-action:pan-y;cursor:crosshair">';
+  for(var v=y0;v<=y1+step/1e6;v+=step)s+='<line x1="'+CL+'" x2="'+(CW-CR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width="'+(Math.abs(v)<step/1e3?1.8:0.7)+'"/><text x="'+(CL-6)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:1}).format(v/1e6)+'</text>';
+  for(var i=0;i<n;i++)s+='<text x="'+X(i)+'" y="'+(CH-8)+'" text-anchor="middle">'+(i+1)+'</text>';
+  series.forEach(function(sr){var d='';sr.v.forEach(function(v,i){d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);});
+    if(area)s+='<path d="'+d+'L'+X(n-1)+' '+Y(0)+'L'+X(0)+' '+Y(0)+'Z" fill="'+sr.c+'" opacity=".12"/>';
     s+='<path d="'+d+'" fill="none" stroke="'+sr.c+'" stroke-width="2.6" stroke-linejoin="round"/>';
-    [4,9,19,29].forEach(function(i){s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(sr.v[i]).toFixed(1)+'" r="3.5" fill="'+sr.c+'"><title>Rok '+(i+1)+': '+m2(sr.v[i])+' mil. Kč</title></circle>';});});
-  return s+'</svg>';
+    sr.v.forEach(function(v,i){s+='<circle class="pt" data-i="'+i+'" cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3" fill="'+sr.c+'"/>';});});
+  s+='<line class="cur" x1="0" x2="0" y1="'+CT+'" y2="'+(CH-CB)+'" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 4" opacity=".7"/></svg>';
+  CHARTS.push({id:id,n:n,X:X,series:series});
+  return '<div class="ich" id="'+id+'" style="position:relative">'+s+'<div class="tip" style="position:absolute;top:4px;pointer-events:none;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px rgba(0,0,0,.12);display:none;white-space:nowrap"></div></div>';
+}
+function setYear(i){
+  SEL=i;if(!DATA)return;
+  CHARTS.forEach(function(c){var el=document.getElementById(c.id);if(!el)return;var x=c.X(i),svg=el.querySelector('svg'),ln=svg.querySelector('.cur'),tip=el.querySelector('.tip');
+    ln.setAttribute('x1',x);ln.setAttribute('x2',x);
+    svg.querySelectorAll('.pt').forEach(function(p){p.setAttribute('r',(+p.dataset.i===i)?5.5:3);});
+    tip.innerHTML='<b>Rok '+(i+1)+'</b><br>'+c.series.map(function(s){return '<span style="color:'+s.c+'">●</span> '+s.n+': <b>'+(s.diff&&s.v[i]>=0?'+':'')+m2(s.v[i])+'</b> mil. Kč';}).join('<br>');
+    tip.style.display='block';var w=el.clientWidth,px=x/CW*w;tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,px>w/2?px-tip.offsetWidth-10:px+10))+'px';});
+  var rows=document.querySelectorAll('#out tr[data-y]');rows.forEach(function(r){r.classList.toggle('hl',+r.dataset.y===i+1);});
+  var dt=document.getElementById('detail');if(dt)dt.innerHTML=detailHtml(i);
+}
+function detailHtml(i){
+  var S=DATA,a=S.A[i],b=S.B[i],d=S.d[i];
+  function c(t,v,s,neg){return '<div class="kc"><div class="t">'+t+'</div><div class="v'+(neg&&v<0?' neg':'')+'">'+m2(v)+'</div><div class="s">'+s+'</div></div>';}
+  return '<div class="kp">'+c('A: ETF',a.etf,'mil. Kč v dnešních cenách')+c('A: dluh',a.bal,'zbývá doplatit')+c('A: čistý majetek',a.nw,'ETF minus dluh',1)+
+   c('B: ETF',b.etf,'mil. Kč v dnešních cenách')+c('B: dluh',b.bal,'zbývá doplatit')+c('B: čistý majetek',b.nw,'ETF minus dluh',1)+
+   '<div class="kc"><div class="t">A − B</div><div class="v'+(d<0?' neg':'')+'">'+(d>=0?'+':'')+m2(d)+'</div><div class="s">'+(d>=0?'lepší je investovat hned':'lepší je splatit')+'</div></div></div>';
+}
+function bind(){
+  CHARTS.forEach(function(c){var el=document.getElementById(c.id);if(!el)return;var svg=el.querySelector('svg');
+    function mv(e){var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*CW,best=0,bd=1e9;for(var i=0;i<c.n;i++){var dd=Math.abs(c.X(i)-x);if(dd<bd){bd=dd;best=i;}}setYear(best);}
+    svg.addEventListener('pointermove',mv);svg.addEventListener('pointerdown',mv);});
+  document.querySelectorAll('#out tr[data-y]').forEach(function(r){r.addEventListener('click',function(){setYear(+r.dataset.y-1);});});
+}
+var ctrl=document.createElement('div'),out=document.createElement('div');out.id='out';res.appendChild(ctrl);res.appendChild(out);
+function ctrlInit(){
+  var hb='';for(var y=3;y<=10;y++)hb+='<button type="button" class="seg-i" data-hor="'+y+'" aria-pressed="false">'+y+'</button>';
+  var sl=function(k,lab,min,max,step){return '<div class="field"><label for="r-'+k+'">'+lab+' <b id="rv-'+k+'"></b></label><input id="r-'+k+'" data-rk="'+k+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" style="width:100%"></div>';};
+  ctrl.innerHTML=panel('h-o','Ovládání','Horizont a hlavní předpoklady. Vše se přepočítá hned.',
+   '<div class="field"><label>Horizont (roky)</label><div class="seg" role="group" aria-label="Horizont" id="hz" style="flex-wrap:wrap">'+hb+'</div></div>'+
+   '<div class="sel3" style="margin-top:12px">'+sl('e','Výnos ETF nad inflaci',-5,12,0.25)+sl('r','Sazba hypotéky',2,8,0.05)+sl('l0','Zbytek po prodeji',200000,3000000,50000)+'</div>');
+  ctrl.addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.rk;if(!k)return;L[k]=+e.target.value;fill();render();});
+  ctrl.addEventListener('click',function(e){var b=e.target.closest('[data-hor]');if(!b)return;L.hor=+b.dataset.hor;render();});
+}
+function ctrlSync(){
+  ctrl.querySelectorAll('[data-hor]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.hor===L.hor));});
+  ['e','r','l0'].forEach(function(k){var el=document.getElementById('r-'+k);if(el&&document.activeElement!==el)el.value=L[k];var v=document.getElementById('rv-'+k);if(v)v.textContent=k==='l0'?mil(L[k]):fmtIn(L[k],2)+' %';});
+}
+function pct(a,p){var b=a.slice().sort(function(x,y){return x-y;});return b[Math.min(b.length-1,Math.floor(p*b.length))];}
+function mc(o,N,mu,sig){
+  var R=rng(12345),hz=o.hor,res={};
+  for(var k=0;k<N;k++){
+    var ys=[];for(var y=0;y<hz;y++){var u1=Math.max(1e-9,R()),u2=R(),z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);ys.push(Math.exp(Math.log(1+mu)-sig*sig/2/Math.pow(1+mu,2)*0.5+sig*z)-1);}
+    var s=sim(o,function(y){return ys[y-1];});
+    for(var h=1;h<=hz;h++){(res[h]=res[h]||[]).push(s.d[h-1]);}
+  }
+  return res;
 }
 function render(){
-  saveL();
-  var o=L,S=sim(o),be=breakEven(o),lb=Math.max(0,o.la-o.l0),dp=S.payA-S.payB,d=S.d;
-  var good=d[9]>0&&d[29]>0,bad=d[9]<0&&d[29]<0;
+  L.hor=Math.max(3,Math.min(10,Math.round(L.hor||10)));saveL();
+  var o=L,hz=o.hor,S=sim(o),be=breakEven(o),lb=Math.max(0,o.la-o.l0),dp=S.payA-S.payB,d=S.d;DATA=S;CHARTS=[];
+  var half=Math.max(0,Math.ceil(hz/2)-1),dEnd=d[hz-1],dHalf=d[half];
+  var good=dEnd>0&&dHalf>0,bad=dEnd<0&&dHalf<0;
   var h='';
-  var vt=good?'Při tomto nastavení vyhrává investovat hned (A)':bad?'Při tomto nastavení vyhrává splatit hypotéku (B)':'Při tomto nastavení je to těsné';
-  var vx=good?'Náskok A roste každý rok, ale jen pokud ETF opravdu dá '+fmtIn(o.e,1)+' % nad inflaci a v propadu neprodáte. Hranice, kdy se to otočí, je '+fmtIn(be*100,1)+' % reálně.':bad?'Výnos ETF je pod hranicí '+fmtIn(be*100,1)+' %, takže jistá úspora úroků má navrch.':'Po 10 a po 30 letech vychází opačně. Hranice výnosu ETF je '+fmtIn(be*100,1)+' % a to je v nejistotě trhu hodně blízko.';
+  var vt=good?'Za '+hz+' let vyhrává investovat hned (A)':bad?'Za '+hz+' let vyhrává splatit hypotéku (B)':'Za '+hz+' let je to těsné';
+  var vx=good?'A je před B o '+sg(dEnd)+'. Platí jen pokud ETF opravdu dá '+fmtIn(o.e,1)+' % nad inflaci a v propadu neprodáte. Hranice, kdy se to otočí, je '+fmtIn(be*100,1)+' % reálně.':bad?'Výnos ETF je pod hranicí '+fmtIn(be*100,1)+' %, takže jistá úspora úroků má navrch.':'Na půli horizontu a na konci vychází opačně. Hranice výnosu ETF je '+fmtIn(be*100,1)+' % a to je v nejistotě trhu hodně blízko.';
   h+=panel('h-v','Dvě cesty','Stejný měsíční výdaj na bydlení a investice v obou případech.',
    '<div class="kp"><div class="kc"><div class="t">A: investovat hned</div><div class="v">'+mil(o.l0)+'</div><div class="s">do ETF jednorázově, hypotéka zůstane '+mil(o.la)+', splátka '+kc(S.payA)+'</div></div>'+
    '<div class="kc"><div class="t">B: splatit a investovat měsíčně</div><div class="v">'+mil(lb)+'</div><div class="s">hypotéka po splacení, splátka '+kc(S.payB)+', do ETF měsíčně '+kc(dp)+'</div></div></div>');
-  h+=panel('h-z','Verdikt',vt,'<div class="verdict" style="margin:0"><p>'+vx+'</p></div>'+
-   '<div class="kp" style="margin-top:12px">'+[5,10,20,30].map(function(y){return '<div class="kc"><div class="t">A − B po '+y+' letech</div><div class="v'+(d[y-1]<0?' neg':'')+'">'+sg(d[y-1])+'</div><div class="s">čistý majetek, dnešní ceny</div></div>';}).join('')+
-   '<div class="kc"><div class="t">Hranice výnosu ETF</div><div class="v">'+fmtIn(be*100,2)+' %</div><div class="s">reálně ročně (nominálně '+fmtIn(((1+be)*(1+o.i/100)-1)*100,1)+' %). Pod ní vyhrává splácení.</div></div>'+
+  var tiles='';[1,3,5,7,10].filter(function(y){return y<=hz;}).concat(hz>0&&[1,3,5,7,10].indexOf(hz)<0?[hz]:[]).forEach(function(y){tiles+='<div class="kc"><div class="t">A − B po '+y+' '+(y===1?'roce':'letech')+'</div><div class="v'+(d[y-1]<0?' neg':'')+'">'+sg(d[y-1])+'</div><div class="s">čistý majetek, dnešní ceny</div></div>';});
+  h+=panel('h-z','Verdikt: '+vt,'Horizont '+hz+' let.','<div class="verdict" style="margin:0"><p>'+vx+'</p></div><div class="kp" style="margin-top:12px">'+tiles+
+   '<div class="kc"><div class="t">Hranice výnosu ETF</div><div class="v">'+fmtIn(be*100,2)+' %</div><div class="s">reálně ročně za '+hz+' let (nominálně '+fmtIn(((1+be)*(1+o.i/100)-1)*100,1)+' %). Pod ní vyhrává splácení.</div></div>'+
    '<div class="kc"><div class="t">Splátka A navíc</div><div class="v">'+kc(dp)+'</div><div class="s">měsíčně oproti B</div></div></div>');
-  h+=panel('h-g1','Čistý majetek v letech 1 až 30','ETF minus zbývající dluh, v milionech Kč v dnešních cenách. Vyšší je lepší.',
-   '<div class="chartbox"><div class="legend">'+mk('var(--v2)','A: investovat hned')+mk('var(--v1)','B: splatit a investovat měsíčně')+'</div>'+lineChart([{c:'var(--v2)',v:S.A.map(function(x){return x.nw;})},{c:'var(--v1)',v:S.B.map(function(x){return x.nw;})}],'Čistý majetek A a B',false)+'</div>');
+  h+=panel('h-g1','Čistý majetek po jednotlivých letech','Najeď myší nebo prstem na graf, nebo klikni na řádek tabulky. V milionech Kč, dnešní ceny.',
+   '<div class="chartbox"><div class="legend">'+mk('var(--v2)','A: investovat hned')+mk('var(--v1)','B: splatit a investovat měsíčně')+'</div>'+
+   chartSvg('ch1',[{n:'A',c:'var(--v2)',v:S.A.map(function(x){return x.nw;})},{n:'B',c:'var(--v1)',v:S.B.map(function(x){return x.nw;})}],'Čistý majetek A a B',false,hz)+'</div>');
   h+=panel('h-g2','O kolik je A lepší než B','Nad nulou vyhrává investovat hned, pod nulou splácení. V milionech Kč.',
-   '<div class="chartbox"><div class="legend">'+mk('var(--v2)','A − B')+'</div>'+lineChart([{c:'var(--v2)',v:d}],'Rozdíl A minus B',true)+'</div>');
-  var tb='';for(var k=0;k<H;k++){var yr=k+1,a=S.A[k],b=S.B[k],hl=(yr===5||yr===10||yr===20||yr===30);
-   tb+='<tr'+(hl?' class="hl"':'')+'><td>'+yr+'</td><td class="num">'+m2(a.etf)+'</td><td class="num">'+m2(b.etf)+'</td><td class="num">'+m2(a.bal)+'</td><td class="num">'+m2(b.bal)+'</td><td class="num'+(a.nw<0?' neg':'')+'">'+m2(a.nw)+'</td><td class="num'+(b.nw<0?' neg':'')+'">'+m2(b.nw)+'</td><td class="num'+(d[k]<0?' neg':' pos')+'">'+(d[k]>=0?'+':'')+m2(d[k])+'</td></tr>';}
-  h+=panel('h-t','Rok po roku','Miliony Kč v dnešních cenách. Roky 5, 10, 20 a 30 jsou zvýrazněné.',
-   tw('Rok po roku','<table><thead><tr><th>Rok</th><th class="num">ETF A</th><th class="num">ETF B</th><th class="num">Dluh A</th><th class="num">Dluh B</th><th class="num">Majetek A</th><th class="num">Majetek B</th><th class="num">A − B</th></tr></thead><tbody>'+tb+'</tbody></table>'));
-  /* scenare */
-  var base=o.e/100,rt=o.r/100;
+   '<div class="chartbox"><div class="legend">'+mk('var(--v2)','A − B')+'</div>'+chartSvg('ch2',[{n:'A − B',c:'var(--v2)',v:d,diff:1}],'Rozdíl A minus B',true,hz)+'</div>');
+  h+=panel('h-y','Vybraný rok v detailu','Mění se podle místa, na které ukážeš v grafu nebo v tabulce.','<div id="detail"></div>');
+  var tb='';for(var k=0;k<hz;k++){var yr=k+1,a=S.A[k],b=S.B[k],pd=k?d[k]-d[k-1]:d[k];
+   tb+='<tr data-y="'+yr+'" style="cursor:pointer"><td>'+yr+'</td><td class="num">'+m2(a.etf)+'</td><td class="num">'+m2(b.etf)+'</td><td class="num">'+m2(a.bal)+'</td><td class="num">'+m2(b.bal)+'</td><td class="num'+(a.nw<0?' neg':'')+'">'+m2(a.nw)+'</td><td class="num'+(b.nw<0?' neg':'')+'">'+m2(b.nw)+'</td><td class="num'+(d[k]<0?' neg':' pos')+'">'+(d[k]>=0?'+':'')+m2(d[k])+'</td><td class="num'+(pd<0?' neg':'')+'">'+(pd>=0?'+':'')+m2(pd)+'</td></tr>';}
+  h+=panel('h-t','Rok po roku','Miliony Kč v dnešních cenách. Poslední sloupec je změna náskoku A za daný rok.',
+   tw('Rok po roku','<table><thead><tr><th>Rok</th><th class="num">ETF A</th><th class="num">ETF B</th><th class="num">Dluh A</th><th class="num">Dluh B</th><th class="num">Majetek A</th><th class="num">Majetek B</th><th class="num">A − B</th><th class="num">Změna za rok</th></tr></thead><tbody>'+tb+'</tbody></table>'));
+  var base=o.e/100,rt=o.r/100,cy=[1,3,5].filter(function(y){return y<=hz;});
   function crash(y){return function(yy){return yy===y?-0.40:base;};}
-  var sc=[
-   ['Vše běží podle plánu ('+fmtIn(o.e,1)+' % reálně)',S],
-   ['Pád trhu −40 % v roce 1',sim(o,crash(1))],['Pád −40 % v roce 5',sim(o,crash(5))],['Pád −40 % v roce 10',sim(o,crash(10))],
-   ['Trh stojí 10 let (0 % reálně), pak '+fmtIn(o.e,1)+' %',sim(o,function(y){return y<=10?0:base;})],
-   ['Sazba po fixaci '+fmtIn(o.r+2,1)+' % od roku 6',sim(o,null,function(m){return m<=60?rt:rt+0.02;})],
-   ['Sazba po fixaci '+fmtIn(Math.max(1,o.r-1.5),1)+' % od roku 6',sim(o,null,function(m){return m<=60?rt:Math.max(0.01,rt-0.015);})]];
-  var st='';sc.forEach(function(q){var x=q[1].d;var w=x[29]>0?'A':'B';st+='<tr><td>'+q[0]+'</td><td class="num'+(x[9]<0?' neg':'')+'">'+(x[9]>=0?'+':'')+m2(x[9])+'</td><td class="num'+(x[29]<0?' neg':'')+'">'+(x[29]>=0?'+':'')+m2(x[29])+'</td><td class="num">'+w+'</td></tr>';});
+  var sc=[['Vše běží podle plánu ('+fmtIn(o.e,1)+' % reálně)',S]];
+  cy.forEach(function(y){sc.push(['Pád trhu −40 % v roce '+y,sim(o,crash(y))]);});
+  sc.push(['Trh stojí celý horizont (0 % reálně)',sim(o,function(){return 0;})]);
+  sc.push(['Trh −5 % reálně ročně celý horizont',sim(o,function(){return -0.05;})]);
+  if(hz>=5){sc.push(['Sazba po fixaci '+fmtIn(o.r+2,1)+' % od roku 6',sim(o,null,function(m){return m<=60?rt:rt+0.02;})]);sc.push(['Sazba po fixaci '+fmtIn(Math.max(1,o.r-1.5),1)+' % od roku 6',sim(o,null,function(m){return m<=60?rt:Math.max(0.01,rt-0.015);})]);}
+  var st='';sc.forEach(function(q){var x=q[1].d,e=x[hz-1],m5=x[Math.min(4,hz-1)];st+='<tr><td>'+q[0]+'</td><td class="num'+(m5<0?' neg':'')+'">'+(m5>=0?'+':'')+m2(m5)+'</td><td class="num'+(e<0?' neg':'')+'">'+(e>=0?'+':'')+m2(e)+'</td><td class="num">'+(e>0?'A':'B')+'</td></tr>';});
   h+=panel('h-s','Co když to dopadne jinak','Rozdíl A − B v milionech Kč. Kladné číslo znamená, že vyšel líp variant A (investovat hned).',
-   tw('Scénáře','<table><thead><tr><th>Scénář</th><th class="num">A − B po 10 letech</th><th class="num">A − B po 30 letech</th><th class="num">Vyhrává po 30 letech</th></tr></thead><tbody>'+st+'</tbody></table>'));
-  /* citlivost */
+   tw('Scénáře','<table><thead><tr><th>Scénář</th><th class="num">A − B po '+Math.min(5,hz)+' letech</th><th class="num">A − B po '+hz+' letech</th><th class="num">Vyhrává</th></tr></thead><tbody>'+st+'</tbody></table>'));
   var rs=[3,4,5,5.57,6,7],es=[-3,0,2,4,7,10],cs='';
-  es.forEach(function(e){cs+='<tr><td>'+fmtIn(e,0)+' % reálně</td>'+rs.map(function(r){var q=Object.assign({},o,{e:e,r:r}),x=sim(q).d;return '<td class="num'+(x[29]<0?' neg':'')+'">'+(x[9]>=0?'+':'')+m2(x[9])+' / '+(x[29]>=0?'+':'')+m2(x[29])+'</td>';}).join('')+'</tr>';});
-  h+=panel('h-c','Citlivost: výnos ETF a sazba','Rozdíl A − B po 10 a po 30 letech (v mil. Kč). Řádky jsou výnos ETF nad inflaci, sloupce sazba hypotéky.',
+  es.forEach(function(e){cs+='<tr><td>'+fmtIn(e,0)+' % reálně</td>'+rs.map(function(r){var q=Object.assign({},o,{e:e,r:r}),x=sim(q).d,v=x[hz-1];return '<td class="num'+(v<0?' neg':'')+'">'+(v>=0?'+':'')+m2(v)+'</td>';}).join('')+'</tr>';});
+  h+=panel('h-c','Citlivost: výnos ETF a sazba','Rozdíl A − B po '+hz+' letech (mil. Kč). Řádky jsou výnos ETF nad inflaci, sloupce sazba hypotéky.',
    tw('Citlivost','<table><thead><tr><th>Výnos ETF</th>'+rs.map(function(r){return '<th class="num">Sazba '+fmtIn(r,2)+' %</th>';}).join('')+'</tr></thead><tbody>'+cs+'</tbody></table>'));
-  /* monte carlo */
-  var M=mc(o,500,0.06,0.16),mt='';
-  [5,10,20,30].forEach(function(y){var a=M[y],neg=a.filter(function(v){return v<0;}).length/a.length*100;
-   mt+='<tr><td>'+y+' let</td><td class="num">'+fmtIn(100-neg,0)+' %</td><td class="num">'+fmtIn(neg,0)+' %</td><td class="num">'+m2(pct(a,0.5))+'</td><td class="num neg">'+m2(pct(a,0.05))+'</td><td class="num">'+m2(pct(a,0.95))+'</td></tr>';});
-  h+=panel('h-m','Náhodné trhy (simulace 500 běhů)','Roční reálný výnos zhruba 6 % s kolísáním 16 %, ostatní podle nastavení. Ukazuje, jak často A skutečně vyhraje.',
-   tw('Simulace','<table><thead><tr><th>Horizont</th><th class="num">A vyhrává</th><th class="num">B vyhrává</th><th class="num">Medián A − B</th><th class="num">Nejhorších 5 %</th><th class="num">Nejlepších 5 %</th></tr></thead><tbody>'+mt+'</tbody></table>')+
-   '<p class="note">Simulace nezná skutečný vývoj, jen náhodné roky se zadaným průměrem. Slouží k odhadu rozsahu, ne jako předpověď.</p>');
-  /* vyhody */
+  var M=mc(o,400,0.06,0.16),mt='';
+  for(var y=1;y<=hz;y++){var a=M[y],neg=a.filter(function(v){return v<0;}).length/a.length*100;
+   mt+='<tr><td>'+y+'</td><td class="num">'+fmtIn(100-neg,0)+' %</td><td class="num">'+fmtIn(neg,0)+' %</td><td class="num">'+m2(pct(a,0.5))+'</td><td class="num neg">'+m2(pct(a,0.05))+'</td><td class="num">'+m2(pct(a,0.95))+'</td></tr>';}
+  h+=panel('h-m','Náhodné trhy (simulace 400 běhů)','Roční reálný výnos zhruba 6 % s kolísáním 16 %. Pro každý rok: jak často A skutečně vyhraje.',
+   tw('Simulace','<table><thead><tr><th>Rok</th><th class="num">A vyhrává</th><th class="num">B vyhrává</th><th class="num">Medián A − B</th><th class="num">Nejhorších 5 %</th><th class="num">Nejlepších 5 %</th></tr></thead><tbody>'+mt+'</tbody></table>')+
+   '<p class="note">Krátký horizont je pro A rizikovější: v prvních letech trh může klesat a náskok se ještě nestihne vybudovat. Simulace slouží k odhadu rozsahu, ne jako předpověď.</p>');
   h+=panel('h-p','Výhody a nevýhody',null,tw('Výhody a nevýhody','<table><thead><tr><th></th><th>A: investovat hned</th><th>B: splatit a investovat měsíčně</th></tr></thead><tbody>'+
-   '<tr><td><b>Výhody</b></td><td>Vyšší očekávaný majetek za 10 a více let. Celý přebytek pracuje od prvního dne.</td><td>Nižší měsíční splátka. Jistá úspora úroků bez rizika trhu. Klid při propadu ETF.</td></tr>'+
-   '<tr><td><b>Nevýhody</b></td><td>Splátka o '+kc(dp)+' měsíčně vyšší. Pád trhu v prvních letech bolí nejvíc. Vyžaduje nepanikařit. ETF není okamžitě dostupná rezerva.</td><td>Nižší očekávaný majetek. Peníze v hypotéce se bez nové hypotéky nevrátí. Investování začíná od nuly.</td></tr>'+
-   '<tr><td><b>Pro koho</b></td><td>Horizont nad 15 let, rezerva mimo ETF, nervy na propad o 30 až 40 %.</td><td>Nižší tolerance rizika, menší rezerva, důležitější klid než maximální zisk.</td></tr></tbody></table>'));
+   '<tr><td><b>Výhody</b></td><td>Vyšší očekávaný majetek. Celý přebytek pracuje od prvního dne.</td><td>Nižší měsíční splátka. Jistá úspora úroků bez rizika trhu. Klid při propadu ETF.</td></tr>'+
+   '<tr><td><b>Nevýhody</b></td><td>Splátka o '+kc(dp)+' měsíčně vyšší. Pád trhu v prvních letech bolí nejvíc. ETF není okamžitě dostupná rezerva.</td><td>Nižší očekávaný majetek. Peníze v hypotéce se bez nové hypotéky nevrátí.</td></tr>'+
+   '<tr><td><b>Pro koho</b></td><td>Klidně i horizont 5 až 10 let, pokud máte rezervu mimo ETF a snesete propad o 30 až 40 %.</td><td>Nižší tolerance rizika, menší rezerva, důležitější klid než maximální zisk.</td></tr></tbody></table>'));
+  var M5=M[Math.min(5,hz)],Me=M[hz],w5=100-M5.filter(function(v){return v<0;}).length/M5.length*100,we=100-Me.filter(function(v){return v<0;}).length/Me.length*100;
   var li=[];
-  li.push('<b>Hranice výnosu:</b> ETF musí vydělat aspoň <b>'+fmtIn(be*100,1)+' % nad inflaci</b> ročně, aby se investice vyplatila víc než splacení. Při sazbě '+fmtIn(o.r,2)+' %.');
-  li.push('<b>Pravděpodobnost:</b> v simulaci vyhrává A po 10 letech v '+fmtIn(100-M[10].filter(function(v){return v<0;}).length/M[10].length*100,0)+' % případů, po 30 letech v '+fmtIn(100-M[30].filter(function(v){return v<0;}).length/M[30].length*100,0)+' %. V ostatních vyhrává B.');
+  li.push('<b>Hranice výnosu:</b> za '+hz+' let musí ETF vydělat aspoň <b>'+fmtIn(be*100,1)+' % nad inflaci</b> ročně, aby se investice vyplatila víc než splacení. Při sazbě '+fmtIn(o.r,2)+' %.');
+  li.push('<b>Pravděpodobnost:</b> v simulaci vyhrává A po '+Math.min(5,hz)+' letech v '+fmtIn(w5,0)+' % případů a po '+hz+' letech v '+fmtIn(we,0)+' %. V ostatních vyhrává B.');
   li.push('<b>Rezerva:</b> bez ohledu na variantu držte mimo přebytek aspoň '+kc(o.reserve)+' v hotovosti. Ztráta likvidity je větší riziko než rozdíl výnosů.');
-  li.push('<b>Rozumný střed:</b> většinu přebytku na hypotéku, část nechat v rezervě a zbytek plus měsíční přebytek investovat. Peníze v ETF počítejte s tím, že 5 let nepotřebujete.');
+  li.push('<b>Rozumný střed:</b> většinu přebytku na hypotéku, část nechat v rezervě a zbytek plus měsíční přebytek investovat. Peníze v ETF počítejte s tím, že '+Math.min(5,hz)+' let nepotřebujete.');
   li.push('<b>Ověřit u banky:</b> poplatek za mimořádnou splátku (zdarma jen do 25 % jistiny v měsíci výročí fixace, jinak nejvýš 1 %), zda se po prodeji doplatek počítá jako zákonný důvod bez poplatku.');
   h+='<div class="verdict" style="margin:0"><h3>Co z toho plyne</h3><ul>'+li.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></div><p class="note">Nejsem finanční poradce. Výnosy nejsou zaručené.</p>';
-  res.innerHTML=h;
+  out.innerHTML=h;ctrlSync();bind();setYear(hz-1);
 }
+ctrlInit();
 BY.onChange(function(){fill();render();});
 fill();render();
 window.SPL={sim:sim,L:L};
