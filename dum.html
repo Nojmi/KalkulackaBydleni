@@ -65,10 +65,18 @@ var BY=BYD,kc=BY.kc,fmtIn=BY.fmtIn,parse=BY.parse,esc=BY.esc,pmt=BY.pmt;
 var LS='bydleni-dum-v1',NB=' ';
 var DEF={hor:5,ltv:80,r:5.57,term:30,opp:3,infl:2.5,sale:3,
  b_price:18500000,b_serv:15000,b_ener:0,b_water:0,b_ins:0,b_tax:2500,b_mnt:0.3,b_garden:0,b_km:0,b_car:0,b_app:3,b_close:1,
- d_price:13000000,d_serv:0,d_ener:6500,d_water:1500,d_ins:1800,d_tax:6000,d_mnt:1.2,d_garden:2000,d_km:25,d_car:0,d_app:2.5,d_close:1,
- days:220,kmc:7};
+ d_price:18490000,d_serv:0,d_ener:4500,d_water:1300,d_ins:1500,d_tax:4000,d_mnt:0.6,d_garden:1000,d_km:15,d_car:0,d_app:2.5,d_close:1,
+ days:220,kmc:7,dprof:'orech'};
+var HP=[
+ {id:'orech',name:'Ořech, Dlouhá: 6+kk 196 m², pozemek 549 m²',v:{d_price:18490000,d_serv:0,d_ener:4500,d_water:1300,d_ins:1500,d_tax:4000,d_mnt:0.6,d_garden:1000,d_km:15,d_car:0,d_app:2.5,d_close:1},
+  facts:[['Inzerát','Prodej rodinného domu 196 m², pozemek 549 m², Dlouhá, Ořech (Praha-západ). Vloženo 8. 9. 2025, cena zvýšena z 17 990 000 na 18 490 000 Kč.'],['Cena','18 490 000 Kč (94 337 Kč/m²)'],['Dispozice','6+kk, 1. NP 74,1 m² + garáž 24,4 m², 2. NP 97,7 m², 4 samostatné pokoje v patře'],['Stavba','Cihlová (Porotherm), novostavba, patrový typ, jedna polovina dvojdomu'],['Energie','Třída B (velmi úsporná), tepelné čerpadlo, podlahové vytápění, příprava na FVE, elektrické žaluzie, izolační trojskla'],['Voda a odpad','Místní zdroj vody a retenční nádrž na dešťovou vodu, veřejná kanalizace'],['Parkování','Garáž a parkovací stání pro 2 místa'],['Odhady v modelu','Energie 4 500 Kč/měs (tepelné čerpadlo, voda, domácnost), voda a odpad 1 300, pojištění 1 500, daň 4 000 Kč/rok, údržba novostavby 0,6 % z ceny, zahrada 1 000, dojíždění 15 km jedním směrem. Vše jsou odhady, ne údaje z inzerátu.']],
+  warn:['Fotografie vypadají jako vizualizace. Ověř, zda je dům hotový, nebo teprve ve výstavbě, a termín kolaudace a předání.','Text říká „samostatná bytová jednotka 6+kk ve dvoupodlažním rodinném domě“. Ověř, zda kupuješ dům s pozemkem do osobního vlastnictví, nebo jednotku s podílem na pozemku a společenstvím. Mění to daň, pojištění i odpovědnost za opravy.','Inzerát neuvádí náklady na provoz. Skutečnou spotřebu elektřiny pro tepelné čerpadlo zjisti od prodejce nebo od majitele podobného domu.','Cena domu je téměř stejná jako cena bytu (18,5 M), takže srovnání ukazuje hlavně rozdíl provozních nákladů a dojíždění.']},
+ {id:'vlastni',name:'Vlastní dům (zástupné hodnoty, přepiš)',v:{d_price:13000000,d_serv:0,d_ener:6500,d_water:1500,d_ins:1800,d_tax:6000,d_mnt:1.2,d_garden:2000,d_km:25,d_car:0,d_app:2.5,d_close:1},facts:[['Poznámka','Zástupné hodnoty bez inzerátu. Druhý dům doplním po zaslání údajů.']],warn:[]}
+];
+function hp(id){for(var i=0;i<HP.length;i++)if(HP[i].id===id)return HP[i];return HP[0];}
 var L=Object.assign({},DEF);
 try{var o=JSON.parse(localStorage.getItem(LS));if(o)for(var k in DEF){if(typeof o[k]===typeof DEF[k])L[k]=o[k];}}catch(e){}
+if(!(typeof L.dprof==='string'&&hp(L.dprof).id===L.dprof)||!JSON.parse(localStorage.getItem(LS)||'{}').dprof){L.dprof='orech';Object.assign(L,hp('orech').v);}
 function saveL(){try{localStorage.setItem(LS,JSON.stringify(L));}catch(e){}}
 function grp(p,t,open,price){return {t:t,open:open,f:[
   [p+'price','Kupní cena včetně provize','Kč',0],
@@ -166,12 +174,15 @@ function ctrlInit(){
   var hb='';for(var y=1;y<=10;y++)hb+='<button type="button" class="seg-i" data-hor="'+y+'" aria-pressed="false">'+y+'</button>';
   var sl=function(k,lab,min,max,step){return '<div class="field"><label for="r-'+k+'">'+lab+' <b id="rv-'+k+'"></b></label><input id="r-'+k+'" data-rk="'+k+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" style="width:100%"></div>';};
   ctrl.innerHTML=panel('h-o','Ovládání','Horizont a hlavní rozdíly mezi bytem a domem. Vše se přepočítá hned.',
+   '<div class="sel3"><div><label for="dp">Dům (profil)</label><select id="dp">'+HP.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join('')+'</select></div></div>'+
    '<div class="field" style="display:block"><label style="display:block;margin-bottom:6px">Horizont (roky)</label><div class="seg" role="group" aria-label="Horizont" style="flex-wrap:wrap">'+hb+'</div></div>'+
    '<div class="sel3" style="margin-top:12px">'+sl('d_price','Cena domu',6000000,25000000,250000)+sl('d_km','Dojíždění z domu (km jedním směrem)',0,80,1)+sl('d_app','Růst hodnoty domu za rok',-2,8,0.25)+sl('b_app','Růst hodnoty bytu za rok',-2,8,0.25)+sl('r','Sazba hypotéky',2,8,0.05)+'</div>');
   ctrl.addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.rk;if(!k)return;L[k]=+e.target.value;fill();render();});
+  ctrl.addEventListener('change',function(e){if(e.target.id!=='dp')return;var p=hp(e.target.value);L.dprof=p.id;Object.assign(L,p.v);saveL();fill();render();});
   ctrl.addEventListener('click',function(e){var b=e.target.closest('[data-hor]');if(!b)return;L.hor=+b.dataset.hor;render();});
 }
 function ctrlSync(){
+  var dp=document.getElementById('dp');if(dp)dp.value=L.dprof;
   ctrl.querySelectorAll('[data-hor]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.hor===L.hor));});
   ['d_price','d_km','d_app','b_app','r'].forEach(function(k){var el=document.getElementById('r-'+k);if(el&&document.activeElement!==el)el.value=L[k];var v=document.getElementById('rv-'+k);if(v)v.textContent=k==='d_price'?mil(L[k]):k==='d_km'?fmtIn(L[k],0)+' km':fmtIn(L[k],2)+' %';});
 }
@@ -201,6 +212,8 @@ function render(){
    '<div class="kc"><div class="t">Skutečný náklad za '+hz+' let: byt</div><div class="v">'+mil(cumB)+'</div><div class="s">po odečtu růstu hodnoty</div></div>'+
    '<div class="kc"><div class="t">Skutečný náklad za '+hz+' let: dům</div><div class="v">'+mil(cumD)+'</div><div class="s">po odečtu růstu hodnoty</div></div>'+
    '<div class="kc"><div class="t">Rozdíl za '+hz+' let (dům − byt)</div><div class="v'+(dEcon>0?' neg':'')+'">'+sg(dEcon)+'</div><div class="s">'+(dEcon>0?'dům vychází dráž':'dům vychází levněji')+'</div></div></div>');
+  var pr=hp(L.dprof);
+  h+=panel('h-f','Profil domu: '+esc(pr.name),'Údaje z inzerátu a moje odhady provozu.',tw('Profil','<table class="t-txt"><tbody>'+pr.facts.map(function(f){return '<tr><td><b>'+esc(f[0])+'</b></td><td>'+esc(f[1])+'</td></tr>';}).join('')+'</tbody></table>')+(pr.warn.length?'<div class="verdict" style="margin:12px 0 0"><h3>Ověř před rozhodnutím</h3><ul>'+pr.warn.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>':''));
   h+=panel('h-g0','Z čeho se skládá měsíční výdaj','V tisících Kč měsíčně, v prvním roce.','<div class="chartbox"><div class="legend">'+CAT.map(function(c){return mk(c[2],c[1]);}).join('')+'</div>'+barChart(bs,ds)+'</div>');
   var rows=[['Hypotéka (splátka)',bc.pay,dc.pay],['Zálohy SVJ, fond oprav',bc.m.zal,dc.m.zal],['Energie mimo zálohy',bc.m.ener,dc.m.ener],['Voda, kanalizace, odpad',bc.m.water,dc.m.water],['Pojištění nemovitosti',bc.m.ins,dc.m.ins],['Daň z nemovitých věcí',bc.m.tax,dc.m.tax],['Údržba a opravy',bc.m.mnt,dc.m.mnt],['Zahrada a služby',bc.m.garden,dc.m.garden],['Dojíždění',bc.m.commute,dc.m.commute],['Další auto',bc.m.car,dc.m.car]];
   var tb='';rows.forEach(function(r){tb+='<tr><td>'+r[0]+'</td><td class="num">'+kc(r[1])+'</td><td class="num">'+kc(r[2])+'</td><td class="num'+(r[2]-r[1]>0?' neg':'')+'">'+((r[2]-r[1])>=0?'+':'−')+kc(Math.abs(r[2]-r[1]))+'</td></tr>';});
