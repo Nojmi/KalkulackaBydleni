@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Byt v Praze vs. dům mimo Prahu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.kc{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.kc .t{font-size:13px;font-weight:600;color:var(--mut);display:flex;gap:8px;align-items:center}
+.kc .v{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.kc .s{font-size:12.5px;color:var(--mut);margin-top:2px}
+.sel3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
+.sel3 label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.sel3 select{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--ink);font:inherit;font-weight:600;font-size:14px}
+.legend .vh{min-width:0;max-width:100%;white-space:normal}
+td.pos{color:var(--acc);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg></span>
+    <div>
+      <h1>Byt v Praze vs. dům mimo Prahu</h1>
+      <p class="lead">Provozní náklady, hypotéka, dojíždění, daně a růst hodnoty. Peněžní výdaj i skutečný náklad bydlení rok po roku.</p>
+    </div>
+  </div>
+  <nav class="seg" aria-label="Stránky">
+    <a class="seg-i" href="index.html">Základní kalkulačka</a>
+    <a class="seg-i" href="komplexni.html">Komplexní kalkulačka <span class="beta">BETA</span></a>
+    <a class="seg-i" href="uspory.html">Kam s úsporami <span class="beta">BETA</span></a>
+    <a class="seg-i" href="investice.html">Byt vs. investice <span class="beta">BETA</span></a>
+    <a class="seg-i" href="vyhled.html">Výhled bohatství <span class="beta">BETA</span></a>
+    <a class="seg-i" href="dite.html">Druhé dítě <span class="beta">BETA</span></a>
+    <a class="seg-i" href="prechod.html">Přechod mezi byty <span class="beta">BETA</span></a>
+    <a class="seg-i" href="splatit.html">Splatit, nebo ETF <span class="beta">BETA</span></a>
+    <a class="seg-i on" href="dum.html" aria-current="page">Byt vs. dům <span class="beta">BETA</span></a>
+  </nav>
+</header>
+
+<div class="seg mtabs" role="group" aria-label="Zobrazení">
+  <button class="seg-i" type="button" id="tabR" aria-pressed="true">Výsledky</button>
+  <button class="seg-i" type="button" id="tabI" aria-pressed="false">Předpoklady</button>
+</div>
+
+<div class="cols">
+  <aside class="stack inputs panel-inputs" id="inputs" aria-label="Předpoklady"></aside>
+  <main class="stack res one panel-results" id="results" aria-live="polite"></main>
+</div>
+<footer class="foot">Orientační model, ne finanční, daňové ani právní poradenství. Výchozí hodnoty jsou odhady a ukázka domu je zástupná: nahraď je údaji z konkrétního inzerátu. Daňové částky a koeficienty si ověř u finančního úřadu nebo poradce.</footer>
+</div>
+
+<script src="shared.js"></script>
+<script>
+(function(){
+var BY=BYD,kc=BY.kc,fmtIn=BY.fmtIn,parse=BY.parse,esc=BY.esc,pmt=BY.pmt;
+var LS='bydleni-dum-v1',NB=' ';
+var DEF={hor:5,ltv:80,r:5.57,term:30,opp:3,infl:2.5,sale:3,
+ b_price:18500000,b_serv:15000,b_ener:0,b_water:0,b_ins:0,b_tax:2500,b_mnt:0.3,b_garden:0,b_km:0,b_car:0,b_app:3,b_close:1,
+ d_price:13000000,d_serv:0,d_ener:6500,d_water:1500,d_ins:1800,d_tax:6000,d_mnt:1.2,d_garden:2000,d_km:25,d_car:0,d_app:2.5,d_close:1,
+ days:220,kmc:7};
+var L=Object.assign({},DEF);
+try{var o=JSON.parse(localStorage.getItem(LS));if(o)for(var k in DEF){if(typeof o[k]===typeof DEF[k])L[k]=o[k];}}catch(e){}
+function saveL(){try{localStorage.setItem(LS,JSON.stringify(L));}catch(e){}}
+function grp(p,t,open,price){return {t:t,open:open,f:[
+  [p+'price','Kupní cena včetně provize','Kč',0],
+  [p+'serv','Zálohy SVJ, fond oprav, teplo a voda v zálohách','Kč/měs',0],
+  [p+'ener','Energie mimo zálohy (plyn, elektřina, tepelné čerpadlo)','Kč/měs',0],
+  [p+'water','Voda, kanalizace či septik, odpad','Kč/měs',0],
+  [p+'ins','Pojištění nemovitosti a domácnosti (pokud není v zálohách)','Kč/měs',0],
+  [p+'tax','Daň z nemovitých věcí (odhad, ověř u úřadu)','Kč/rok',0],
+  [p+'mnt','Údržba a opravy, podíl z ceny ročně','% z ceny',2],
+  [p+'garden','Zahrada, sníh, služby (sekání, odvoz)','Kč/měs',0],
+  [p+'km','Dojíždění do práce nebo školy jedním směrem','km',0],
+  [p+'car','Další auto navíc (pojištění, STK, odpisy)','Kč/měs',0],
+  [p+'app','Růst hodnoty nemovitosti za rok (nominálně)','% p. a.',2],
+  [p+'close','Pořizovací náklady (právník, stěhování, kolek) z ceny','% z ceny',2]]};}
+var GROUPS=[
+ {t:'Společné předpoklady',open:1,f:[
+  ['ltv','Podíl hypotéky z ceny (LTV)','%',0],['r','Sazba hypotéky (efektivní)','% p. a.',2],['term','Splatnost','let',0],
+  ['opp','Výnos vlastních peněz, kdyby nebyly v nemovitosti (reálně ušlý)','% p. a.',2],['infl','Inflace provozních nákladů','% p. a.',2],
+  ['sale','Náklady při prodeji (provize, právník) z ceny','% z ceny',2],['days','Pracovních dní s dojížděním za rok','dní',0],['kmc','Cena jednoho najetého km (palivo, opotřebení)','Kč/km',2]]},
+ grp('b_','Byt v Praze (výchozí Sazovická mezonet)',1),
+ grp('d_','Dům mimo Prahu (zástupná ukázka, nahraď inzerátem)',1)
+];
+var inEl=document.getElementById('inputs'),res=document.getElementById('results');
+function fieldHtml(f){var id='f-'+f[0];return '<div class="field"><label for="'+id+'">'+f[1]+'</label><div class="inp"><input id="'+id+'" data-k="'+f[0]+'" data-d="'+f[3]+'" type="text" inputmode="decimal" autocomplete="off"><span class="u">'+f[2]+'</span></div></div>';}
+inEl.innerHTML=GROUPS.map(function(g){return '<details class="acc"'+(g.open?' open':'')+'><summary><span class="at">'+g.t+'</span></summary><div class="accbody">'+g.f.map(fieldHtml).join('')+'<button class="ghost" type="button" data-reset="1">Obnovit výchozí</button></div></details>';}).join('');
+function fill(){inEl.querySelectorAll('input[data-k]').forEach(function(el){el.value=fmtIn(L[el.dataset.k],+el.dataset.d);});}
+inEl.addEventListener('input',function(e){var el=e.target;if(!el.dataset||!el.dataset.k)return;L[el.dataset.k]=parse(el.value);saveL();render();});
+inEl.addEventListener('focusin',function(e){if(e.target.tagName==='INPUT')e.target.select();});
+inEl.addEventListener('focusout',function(e){var el=e.target;if(el.dataset&&el.dataset.k)el.value=fmtIn(L[el.dataset.k],+el.dataset.d);});
+inEl.addEventListener('click',function(e){if(e.target.closest('[data-reset]')){for(var k in DEF)L[k]=DEF[k];saveL();fill();render();}});
+var tabR=document.getElementById('tabR'),tabI=document.getElementById('tabI');
+function setTab(i){document.body.classList.toggle('show-inputs',i);tabR.setAttribute('aria-pressed',String(!i));tabI.setAttribute('aria-pressed',String(i));window.scrollTo(0,0);}
+tabR.addEventListener('click',function(){setTab(false);});tabI.addEventListener('click',function(){setTab(true);});
+
+/* ---------- model ---------- */
+function comp(o,p){
+  var P=o[p+'price'],loan=P*o.ltv/100,own=P-loan,close=P*o[p+'close']/100,pay=pmt(loan,o.r,o.term);
+  var commute=2*o[p+'km']*o.days*o.kmc/12;
+  var m={zal:o[p+'serv'],ener:o[p+'ener'],water:o[p+'water'],ins:o[p+'ins'],tax:o[p+'tax']/12,mnt:P*o[p+'mnt']/100/12,garden:o[p+'garden'],commute:commute,car:o[p+'car']};
+  var run=0;for(var k in m)run+=m[k];
+  return {P:P,loan:loan,own:own,close:close,pay:pay,m:m,run:run,commute:commute,app:o[p+'app']/100};
+}
+function sim(o,p,H){
+  var c=comp(o,p),r=o.r/1200,n=Math.round(o.term*12),bal=c.loan,rows=[],cum=0,cumCash=0,infl=o.infl/100,opp=o.opp/100,eq=c.own+c.close,prevV=c.P;
+  for(var y=1;y<=H;y++){
+    var it=0,pr=0;
+    for(var m=0;m<12;m++){var i=bal*r,pp=Math.min(c.pay,bal+i);bal+=i-pp;it+=i;pr+=pp-i;if(bal<0.5)bal=0;}
+    var f=Math.pow(1+infl,y-1),runY=c.run*12*f,V=c.P*Math.pow(1+c.app,y),gain=V-prevV;prevV=V;
+    var oppY=eq*opp,cash=12*c.pay+runY;
+    var econ=it+runY+oppY-gain+(y===1?c.close:0);
+    cum+=econ;cumCash+=cash;
+    rows.push({y:y,int:it,pr:pr,run:runY,cash:cash,cumCash:cumCash,opp:oppY,gain:gain,econ:econ,cum:cum,V:V,bal:bal,eqv:V-bal,sellNet:V*(1-o.sale/100)-bal-(eq-c.own)*0});
+  }
+  return {c:c,rows:rows};
+}
+/* ---------- vykreslení ---------- */
+function mil(v){return new Intl.NumberFormat('cs-CZ',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v/1e6)+NB+'mil.'+NB+'Kč';}
+function m2(v){return (v<0?'−':'')+new Intl.NumberFormat('cs-CZ',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(v)/1e6);}
+function sg(v){return (v>=0?'+':'−')+new Intl.NumberFormat('cs-CZ',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(v)/1e6)+NB+'mil.'+NB+'Kč';}
+function panel(id,title,hint,body){return '<section class="panel" aria-labelledby="'+id+'"><div class="ph"><div><h2 id="'+id+'">'+title+'</h2>'+(hint?'<p class="hint">'+hint+'</p>':'')+'</div></div>'+body+'</section>';}
+function tw(l,t){return '<div class="tw" role="region" aria-label="'+l+'" tabindex="0">'+t+'</div>';}
+function mk(c,n){return '<span class="vh"><span class="mk" aria-hidden="true" style="background:'+c+'"></span>'+esc(n)+'</span>';}
+function nice(x){if(x<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
+var CW=640,CH=300,CL=52,CR=14,CT=14,CB=28,CHARTS=[],DATA=null;
+function chartSvg(id,series,label,area,n){
+  var mn=0,mx=0;series.forEach(function(s){s.v.forEach(function(v){mn=Math.min(mn,v);mx=Math.max(mx,v);});});
+  var step=nice((mx-mn)/5||1),y0=Math.floor(mn/step)*step,y1=Math.ceil(mx/step)*step;if(y1===y0)y1=y0+step;
+  var X=function(i){return n>1?CL+(CW-CL-CR)*i/(n-1):CL+(CW-CL-CR)/2;},Y=function(v){return CT+(CH-CT-CB)*(1-(v-y0)/(y1-y0));};
+  var s='<svg viewBox="0 0 '+CW+' '+CH+'" role="img" aria-label="'+label+'" style="touch-action:pan-y;cursor:crosshair">';
+  for(var v=y0;v<=y1+step/1e6;v+=step)s+='<line x1="'+CL+'" x2="'+(CW-CR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width="'+(Math.abs(v)<step/1e3?1.8:0.7)+'"/><text x="'+(CL-6)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:1}).format(v/1e6)+'</text>';
+  for(var i=0;i<n;i++)s+='<text x="'+X(i)+'" y="'+(CH-8)+'" text-anchor="middle">'+(i+1)+'</text>';
+  series.forEach(function(sr){var d='';sr.v.forEach(function(v,i){d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);});
+    if(area)s+='<path d="'+d+'L'+X(n-1)+' '+Y(0)+'L'+X(0)+' '+Y(0)+'Z" fill="'+sr.c+'" opacity=".12"/>';
+    s+='<path d="'+d+'" fill="none" stroke="'+sr.c+'" stroke-width="2.6" stroke-linejoin="round"/>';
+    sr.v.forEach(function(v,i){s+='<circle class="pt" data-i="'+i+'" cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3" fill="'+sr.c+'"/>';});});
+  s+='<line class="cur" x1="0" x2="0" y1="'+CT+'" y2="'+(CH-CB)+'" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 4" opacity=".7"/></svg>';
+  CHARTS.push({id:id,n:n,X:X,series:series});
+  return '<div class="ich" id="'+id+'" style="position:relative">'+s+'<div class="tip" style="position:absolute;top:4px;pointer-events:none;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px rgba(0,0,0,.12);display:none;white-space:nowrap"></div></div>';
+}
+function setYear(i){
+  CHARTS.forEach(function(c){var el=document.getElementById(c.id);if(!el)return;var x=c.X(i),svg=el.querySelector('svg'),ln=svg.querySelector('.cur'),tip=el.querySelector('.tip');
+    ln.setAttribute('x1',x);ln.setAttribute('x2',x);svg.querySelectorAll('.pt').forEach(function(p){p.setAttribute('r',(+p.dataset.i===i)?5.5:3);});
+    tip.innerHTML='<b>Rok '+(i+1)+'</b><br>'+c.series.map(function(s){return '<span style="color:'+s.c+'">●</span> '+s.n+': <b>'+(s.diff&&s.v[i]>=0?'+':'')+m2(s.v[i])+'</b> mil. Kč';}).join('<br>');
+    tip.style.display='block';var w=el.clientWidth,px=x/CW*w;tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,px>w/2?px-tip.offsetWidth-10:px+10))+'px';});
+  document.querySelectorAll('#out tr[data-y]').forEach(function(r){r.classList.toggle('hl',+r.dataset.y===i+1);});
+}
+function bind(){
+  CHARTS.forEach(function(c){var el=document.getElementById(c.id);if(!el)return;var svg=el.querySelector('svg');
+    function mv(e){var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*CW,best=0,bd=1e9;for(var i=0;i<c.n;i++){var dd=Math.abs(c.X(i)-x);if(dd<bd){bd=dd;best=i;}}setYear(best);}
+    svg.addEventListener('pointermove',mv);svg.addEventListener('pointerdown',mv);});
+  document.querySelectorAll('#out tr[data-y]').forEach(function(r){r.addEventListener('click',function(){setYear(+r.dataset.y-1);});});
+}
+var ctrl=document.createElement('div'),out=document.createElement('div');out.id='out';res.appendChild(ctrl);res.appendChild(out);
+function ctrlInit(){
+  var hb='';for(var y=1;y<=10;y++)hb+='<button type="button" class="seg-i" data-hor="'+y+'" aria-pressed="false">'+y+'</button>';
+  var sl=function(k,lab,min,max,step){return '<div class="field"><label for="r-'+k+'">'+lab+' <b id="rv-'+k+'"></b></label><input id="r-'+k+'" data-rk="'+k+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" style="width:100%"></div>';};
+  ctrl.innerHTML=panel('h-o','Ovládání','Horizont a hlavní rozdíly mezi bytem a domem. Vše se přepočítá hned.',
+   '<div class="field" style="display:block"><label style="display:block;margin-bottom:6px">Horizont (roky)</label><div class="seg" role="group" aria-label="Horizont" style="flex-wrap:wrap">'+hb+'</div></div>'+
+   '<div class="sel3" style="margin-top:12px">'+sl('d_price','Cena domu',6000000,25000000,250000)+sl('d_km','Dojíždění z domu (km jedním směrem)',0,80,1)+sl('d_app','Růst hodnoty domu za rok',-2,8,0.25)+sl('b_app','Růst hodnoty bytu za rok',-2,8,0.25)+sl('r','Sazba hypotéky',2,8,0.05)+'</div>');
+  ctrl.addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.rk;if(!k)return;L[k]=+e.target.value;fill();render();});
+  ctrl.addEventListener('click',function(e){var b=e.target.closest('[data-hor]');if(!b)return;L.hor=+b.dataset.hor;render();});
+}
+function ctrlSync(){
+  ctrl.querySelectorAll('[data-hor]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.hor===L.hor));});
+  ['d_price','d_km','d_app','b_app','r'].forEach(function(k){var el=document.getElementById('r-'+k);if(el&&document.activeElement!==el)el.value=L[k];var v=document.getElementById('rv-'+k);if(v)v.textContent=k==='d_price'?mil(L[k]):k==='d_km'?fmtIn(L[k],0)+' km':fmtIn(L[k],2)+' %';});
+}
+var CAT=[['hyp','Hypotéka (splátka)','var(--v2)'],['zal','Zálohy, energie, voda','var(--v0)'],['ins','Pojištění a daň','var(--v3)'],['mnt','Údržba a zahrada','#8a6d3b'],['dop','Doprava (dojíždění, auto)','var(--v1)']];
+function split(c){return {hyp:c.pay,zal:c.m.zal+c.m.ener+c.m.water,ins:c.m.ins+c.m.tax,mnt:c.m.mnt+c.m.garden,dop:c.m.commute+c.m.car};}
+function barChart(B,D){
+  var W=640,H=260,Lm=130,Rr=14,T=14,Bm=30,mx=Math.max(sum(B),sum(D))*1.08,X=function(v){return Lm+(W-Lm-Rr)*v/mx;};
+  function sum(o){var s=0;for(var k in o)s+=o[k];return s;}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Měsíční náklady bytu a domu">';
+  var st=nice(mx/5);for(var v=0;v<=mx;v+=st)s+='<line x1="'+X(v)+'" x2="'+X(v)+'" y1="'+T+'" y2="'+(H-Bm)+'" stroke="var(--line)" stroke-width=".7"/><text x="'+X(v)+'" y="'+(H-10)+'" text-anchor="middle">'+new Intl.NumberFormat('cs-CZ').format(v/1000)+'</text>';
+  [['Byt v Praze',B,60],['Dům mimo Prahu',D,150]].forEach(function(q){var x=0,y=q[2];s+='<text x="'+(Lm-8)+'" y="'+(y+22)+'" text-anchor="end" style="font-weight:600;fill:var(--ink)">'+q[0]+'</text>';
+    CAT.forEach(function(c){var v=q[1][c[0]];if(v<=0)return;var w=X(v)-X(0);s+='<rect x="'+(X(x)).toFixed(1)+'" y="'+y+'" width="'+w.toFixed(1)+'" height="40" fill="'+c[2]+'" opacity=".92"><title>'+q[0]+': '+c[1]+' '+kc(v)+'</title></rect>';if(w>46)s+='<text x="'+(X(x)+w/2)+'" y="'+(y+24)+'" text-anchor="middle" style="fill:#fff;font-weight:600">'+new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:1}).format(v/1000)+'</text>';x+=v;});
+    s+='<text x="'+(X(x)+6)+'" y="'+(y+24)+'" style="fill:var(--ink);font-weight:700">'+new Intl.NumberFormat('cs-CZ').format(Math.round(x/1000))+' tis.</text>';});
+  return s+'</svg>';
+}
+function render(){
+  L.hor=Math.max(1,Math.min(10,Math.round(L.hor||5)));saveL();
+  var o=L,hz=o.hor,B=sim(o,'b_',10),D=sim(o,'d_',10),bc=B.c,dc=D.c,DATA=1;CHARTS=[];
+  var bs=split(bc),ds=split(dc),bm=bc.pay+bc.run,dm=dc.pay+dc.run,diff=dm-bm;
+  var rb=B.rows.slice(0,hz),rd=D.rows.slice(0,hz),h='';
+  var cumB=rb[hz-1].cum,cumD=rd[hz-1].cum,dEcon=cumD-cumB;
+  var vt=dEcon>0?'Za '+hz+' let vychází levněji byt v Praze':'Za '+hz+' let vychází levněji dům mimo Prahu';
+  h+=panel('h-v','Verdikt: '+vt,'Skutečný náklad bydlení = úroky + provoz + ušlý výnos vlastních peněz + pořizovací náklady − růst hodnoty. Splátka jistiny není náklad, je to spoření.',
+   '<div class="kp"><div class="kc"><div class="t">Měsíčně v hotovosti: byt</div><div class="v">'+kc(bm)+'</div><div class="s">hypotéka '+kc(bc.pay)+' + provoz '+kc(bc.run)+'</div></div>'+
+   '<div class="kc"><div class="t">Měsíčně v hotovosti: dům</div><div class="v">'+kc(dm)+'</div><div class="s">hypotéka '+kc(dc.pay)+' + provoz '+kc(dc.run)+'</div></div>'+
+   '<div class="kc"><div class="t">Rozdíl měsíčně (dům − byt)</div><div class="v'+(diff>0?' neg':'')+'">'+(diff>=0?'+':'−')+kc(Math.abs(diff))+'</div><div class="s">kladné číslo znamená dražší dům</div></div>'+
+   '<div class="kc"><div class="t">Skutečný náklad za '+hz+' let: byt</div><div class="v">'+mil(cumB)+'</div><div class="s">po odečtu růstu hodnoty</div></div>'+
+   '<div class="kc"><div class="t">Skutečný náklad za '+hz+' let: dům</div><div class="v">'+mil(cumD)+'</div><div class="s">po odečtu růstu hodnoty</div></div>'+
+   '<div class="kc"><div class="t">Rozdíl za '+hz+' let (dům − byt)</div><div class="v'+(dEcon>0?' neg':'')+'">'+sg(dEcon)+'</div><div class="s">'+(dEcon>0?'dům vychází dráž':'dům vychází levněji')+'</div></div></div>');
+  h+=panel('h-g0','Z čeho se skládá měsíční výdaj','V tisících Kč měsíčně, v prvním roce.','<div class="chartbox"><div class="legend">'+CAT.map(function(c){return mk(c[2],c[1]);}).join('')+'</div>'+barChart(bs,ds)+'</div>');
+  var rows=[['Hypotéka (splátka)',bc.pay,dc.pay],['Zálohy SVJ, fond oprav',bc.m.zal,dc.m.zal],['Energie mimo zálohy',bc.m.ener,dc.m.ener],['Voda, kanalizace, odpad',bc.m.water,dc.m.water],['Pojištění nemovitosti',bc.m.ins,dc.m.ins],['Daň z nemovitých věcí',bc.m.tax,dc.m.tax],['Údržba a opravy',bc.m.mnt,dc.m.mnt],['Zahrada a služby',bc.m.garden,dc.m.garden],['Dojíždění',bc.m.commute,dc.m.commute],['Další auto',bc.m.car,dc.m.car]];
+  var tb='';rows.forEach(function(r){tb+='<tr><td>'+r[0]+'</td><td class="num">'+kc(r[1])+'</td><td class="num">'+kc(r[2])+'</td><td class="num'+(r[2]-r[1]>0?' neg':'')+'">'+((r[2]-r[1])>=0?'+':'−')+kc(Math.abs(r[2]-r[1]))+'</td></tr>';});
+  tb+='<tr class="hl"><td>Celkem měsíčně</td><td class="num">'+kc(bm)+'</td><td class="num">'+kc(dm)+'</td><td class="num">'+((diff)>=0?'+':'−')+kc(Math.abs(diff))+'</td></tr>'+'<tr><td>Celkem ročně</td><td class="num">'+kc(bm*12)+'</td><td class="num">'+kc(dm*12)+'</td><td class="num">'+((diff)>=0?'+':'−')+kc(Math.abs(diff*12))+'</td></tr>';
+  h+=panel('h-m','Rozpis měsíčních výdajů','Hodnoty v prvním roce. Provoz se dál zvyšuje o inflaci.',tw('Rozpis','<table><thead><tr><th>Položka</th><th class="num">Byt v Praze</th><th class="num">Dům mimo Prahu</th><th class="num">Rozdíl (dům − byt)</th></tr></thead><tbody>'+tb+'</tbody></table>'));
+  var ti='<table><thead><tr><th>Vstup</th><th class="num">Byt</th><th class="num">Dům</th></tr></thead><tbody><tr><td>Cena</td><td class="num">'+kc(bc.P)+'</td><td class="num">'+kc(dc.P)+'</td></tr><tr><td>Hypotéka ('+fmtIn(o.ltv,0)+' %)</td><td class="num">'+kc(bc.loan)+'</td><td class="num">'+kc(dc.loan)+'</td></tr><tr><td>Vlastní peníze</td><td class="num">'+kc(bc.own)+'</td><td class="num">'+kc(dc.own)+'</td></tr><tr><td>Pořizovací náklady</td><td class="num">'+kc(bc.close)+'</td><td class="num">'+kc(dc.close)+'</td></tr><tr><td>Potřeba hotovosti při koupi</td><td class="num">'+kc(bc.own+bc.close)+'</td><td class="num">'+kc(dc.own+dc.close)+'</td></tr></tbody></table>';
+  h+=panel('h-i','Z čeho se počítá','Hypotéka při stejné sazbě a splatnosti u obou.',tw('Vstupy',ti));
+  h+=panel('h-g1','Skutečný náklad bydlení za dobu držení','Kumulativně v milionech Kč, po odečtu růstu hodnoty. Nižší je lepší. Najeď na rok.',
+   '<div class="chartbox"><div class="legend">'+mk('var(--v2)','Byt v Praze')+mk('var(--v1)','Dům mimo Prahu')+'</div>'+chartSvg('ch1',[{n:'Byt',c:'var(--v2)',v:rb.map(function(r){return r.cum;})},{n:'Dům',c:'var(--v1)',v:rd.map(function(r){return r.cum;})}],'Kumulativní skutečný náklad',false,hz)+'</div>');
+  h+=panel('h-g2','O kolik je dům dražší než byt','Nad nulou je dražší dům, pod nulou byt. Kumulativně v milionech Kč.',
+   '<div class="chartbox"><div class="legend">'+mk('var(--v2)','Dům − byt')+'</div>'+chartSvg('ch2',[{n:'Dům − byt',c:'var(--v2)',v:rd.map(function(r,i){return r.cum-rb[i].cum;}),diff:1}],'Rozdíl dům minus byt',true,hz)+'</div>');
+  var tr='';for(var k=0;k<hz;k++){var a=rb[k],b=rd[k];tr+='<tr data-y="'+(k+1)+'" style="cursor:pointer"><td>'+(k+1)+'</td><td class="num">'+m2(a.cumCash)+'</td><td class="num">'+m2(b.cumCash)+'</td><td class="num">'+m2(a.cum)+'</td><td class="num">'+m2(b.cum)+'</td><td class="num'+((b.cum-a.cum)>0?' neg':' pos')+'">'+((b.cum-a.cum)>=0?'+':'')+m2(b.cum-a.cum)+'</td><td class="num">'+m2(a.eqv)+'</td><td class="num">'+m2(b.eqv)+'</td></tr>';}
+  h+=panel('h-t','Rok po roku','Peněžní výdaj je hypotéka plus provoz. Skutečný náklad je po odečtu růstu hodnoty a včetně ušlého výnosu vlastních peněz. Majetek v nemovitosti je hodnota minus dluh. Miliony Kč.',
+   tw('Rok po roku','<table><thead><tr><th>Rok</th><th class="num">Výdaj byt</th><th class="num">Výdaj dům</th><th class="num">Náklad byt</th><th class="num">Náklad dům</th><th class="num">Dům − byt</th><th class="num">Majetek byt</th><th class="num">Majetek dům</th></tr></thead><tbody>'+tr+'</tbody></table>'));
+  var sb=rb[hz-1],sd=rd[hz-1],pb=sb.V*(o.sale/100),pd=sd.V*(o.sale/100);
+  h+=panel('h-p','Co když po '+hz+' letech prodáš','Po 2 letech s trvalým pobytem je prodej bytu i domu osvobozen od daně z příjmu. Prodejní náklady '+fmtIn(o.sale,1)+' %.',
+   tw('Prodej','<table><thead><tr><th></th><th class="num">Byt</th><th class="num">Dům</th></tr></thead><tbody><tr><td>Hodnota po '+hz+' letech</td><td class="num">'+kc(sb.V)+'</td><td class="num">'+kc(sd.V)+'</td></tr><tr><td>Zbývající dluh</td><td class="num">'+kc(sb.bal)+'</td><td class="num">'+kc(sd.bal)+'</td></tr><tr><td>Náklady prodeje</td><td class="num">'+kc(pb)+'</td><td class="num">'+kc(pd)+'</td></tr><tr class="hl"><td>Zbývá po prodeji a splacení dluhu</td><td class="num">'+kc(sb.V-sb.bal-pb)+'</td><td class="num">'+kc(sd.V-sd.bal-pd)+'</td></tr><tr><td>Vložené vlastní peníze a pořizovací náklady</td><td class="num">'+kc(bc.own+bc.close)+'</td><td class="num">'+kc(dc.own+dc.close)+'</td></tr><tr class="hl"><td>Zisk nebo ztráta oproti vloženému</td><td class="num">'+kc(sb.V-sb.bal-pb-bc.own-bc.close)+'</td><td class="num">'+kc(sd.V-sd.bal-pd-dc.own-dc.close)+'</td></tr></tbody></table>'));
+  /* citlivost: km x cena domu */
+  var kms=[0,10,20,30,40,60],prs=[9e6,11e6,13e6,15e6,17e6,19e6],cs='';
+  prs.forEach(function(pr){cs+='<tr><td>'+mil(pr)+'</td>'+kms.map(function(km){var q=Object.assign({},o,{d_price:pr,d_km:km}),dd=sim(q,'d_',hz).rows[hz-1].cum-cumB;return '<td class="num'+(dd>0?' neg':'')+'">'+(dd>=0?'+':'')+m2(dd)+'</td>';}).join('')+'</tr>';});
+  h+=panel('h-c','Citlivost: cena domu a dojíždění','Rozdíl skutečného nákladu dům − byt za '+hz+' let v mil. Kč. Záporné číslo znamená, že dům vychází levněji.',
+   tw('Citlivost','<table><thead><tr><th>Cena domu</th>'+kms.map(function(k){return '<th class="num">'+k+' km</th>';}).join('')+'</tr></thead><tbody>'+cs+'</tbody></table>'));
+  /* break-even rust */
+  var lo=-10,hi=15;for(var it=0;it<40;it++){var mid=(lo+hi)/2,q=Object.assign({},o,{d_app:mid}),dd=sim(q,'d_',hz).rows[hz-1].cum-cumB;if(dd>0)lo=mid;else hi=mid;}
+  var taxB=bc.m.tax*12,taxD=dc.m.tax*12;
+  h+=panel('h-d','Daně: plusy a minusy','Orientační přehled. Přesné částky a koeficienty ověř u finančního úřadu nebo poradce.',
+   tw('Daně','<table class="t-txt"><thead><tr><th>Téma</th><th>Byt v Praze</th><th>Dům mimo Prahu</th></tr></thead><tbody>'+
+   '<tr><td><b>Daň z nemovitých věcí</b></td><td>'+kc(taxB)+' ročně (odhad). Platí se podle podlahové plochy a koeficientu obce, v Praze vyšší koeficient.</td><td>'+kc(taxD)+' ročně (odhad). Dům a pozemek podle plochy, koeficient menší obce bývá nižší.</td></tr>'+
+   '<tr><td><b>Odpočet úroků z hypotéky</b></td><td colspan="2">Stejný pro oba: strop 150 000 Kč ročně pro smlouvy od roku 2021, nejvýše 22 500 Kč úspory na domácnost. Při tak velké hypotéce se strop vyčerpá u obou, takže rozdíl nevznikne.</td></tr>'+
+   '<tr><td><b>Daň z nabytí</b></td><td colspan="2">Zrušena. Platí se jen poplatek za vklad do katastru a případné právní služby.</td></tr>'+
+   '<tr><td><b>Prodej a daň z příjmu</b></td><td colspan="2">Osvobozeno po 2 letech s trvalým pobytem. Při dřívějším prodeji se platí daň ze zisku.</td></tr>'+
+   '<tr><td><b>Dotace a úspory</b></td><td>Úspory energií řeší společenství vlastníků, dotace jdou přes SVJ.</td><td>Možnost dotace na tepelné čerpadlo či zateplení (např. Nová zelená úsporám). Podmínky a výši ověř u poskytovatele.</td></tr>'+
+   '<tr><td><b>Pojištění</b></td><td>Pojištění bytu a domácnosti, část kryje SVJ.</td><td>Pojištění celého domu, povodeň, krupobití. Dražší a plně na tobě.</td></tr>'+
+   '<tr><td><b>Odpad a komunální poplatky</b></td><td>V Praze se platí odpad podle bytu.</td><td>Poplatek za odpad a případně za septik či žumpu v obci.</td></tr></tbody></table>'));
+  var li=[];
+  li.push('<b>Měsíčně:</b> dům vychází '+(diff>=0?'o '+kc(diff)+' dráž':'o '+kc(-diff)+' levněji')+' než byt. Největší položky domu jsou obvykle energie, údržba a doprava.');
+  li.push('<b>Za '+hz+' let:</b> skutečný náklad vychází '+(dEcon>0?'o '+mil(dEcon)+' dráž u domu':'o '+mil(-dEcon)+' levněji u domu')+'. Aby se dům vyrovnal bytu, musel by za rok růst o '+fmtIn(lo,1)+' %'+(lo>o.d_app?' (zadáno '+fmtIn(o.d_app,1)+' %).':'.'));
+  li.push('<b>Cena času:</b> dojíždění je tu započítané jen jako peníze. Čas strávený na cestě (tvůj i rodiny) ve výpočtu není.');
+  li.push('<b>Co chybí:</b> prostor, zahrada a klid mají hodnotu, kterou čísla nezachytí. Výchozí hodnoty domu jsou zástupné, po poslání konkrétního inzerátu je nahradím.');
+  h+='<div class="verdict" style="margin:0"><h3>Co z toho plyne</h3><ul>'+li.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></div><p class="note">Nejsem finanční ani daňový poradce. Odhady provozních nákladů nahraď skutečnými čísly z inzerátu.</p>';
+  out.innerHTML=h;ctrlSync();bind();setYear(hz-1);
+}
+ctrlInit();
+BY.onChange(function(){fill();render();});
+fill();render();
+window.DUM={sim:sim,comp:comp,L:L};
+})();
+</script>
+<script src="sync.js"></script>
+</body>
+</html>

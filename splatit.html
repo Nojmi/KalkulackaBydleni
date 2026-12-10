@@ -42,6 +42,7 @@ td.pos{color:var(--acc);font-weight:600}
     <a class="seg-i" href="dite.html">Druhé dítě <span class="beta">BETA</span></a>
     <a class="seg-i" href="prechod.html">Přechod mezi byty <span class="beta">BETA</span></a>
     <a class="seg-i on" href="splatit.html" aria-current="page">Splatit, nebo ETF <span class="beta">BETA</span></a>
+    <a class="seg-i" href="dum.html">Byt vs. dům <span class="beta">BETA</span></a>
   </nav>
 </header>
 
@@ -186,9 +187,9 @@ function ctrlInit(){
   var hb='';for(var y=3;y<=10;y++)hb+='<button type="button" class="seg-i" data-hor="'+y+'" aria-pressed="false">'+y+'</button>';
   var sl=function(k,lab,min,max,step){return '<div class="field"><label for="r-'+k+'">'+lab+' <b id="rv-'+k+'"></b></label><input id="r-'+k+'" data-rk="'+k+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" style="width:100%"></div>';};
   ctrl.innerHTML=panel('h-o','Ovládání','Horizont a hlavní předpoklady. Vše se přepočítá hned.',
-   '<div class="field"><label>Horizont (roky)</label><div class="seg" role="group" aria-label="Horizont" id="hz" style="flex-wrap:wrap">'+hb+'</div></div>'+
+   '<div class="field" style="display:block"><label style="display:block;margin-bottom:6px">Horizont (roky)</label><div class="seg" role="group" aria-label="Horizont" id="hz" style="flex-wrap:wrap">'+hb+'</div></div>'+
    '<div class="sel3" style="margin-top:12px">'+sl('e','Výnos ETF nad inflaci',-5,12,0.25)+sl('r','Sazba hypotéky',2,8,0.05)+sl('l0','Zbytek po prodeji',200000,3000000,50000)+sl('dr','Změna sazby po fixaci (p. b.)',-3,3,0.25)+'</div>'+
-   '<div class="field" style="margin-top:12px"><label>První fixace (roky)</label><div class="seg" role="group" aria-label="Fixace" id="fxg" style="flex-wrap:wrap">'+[1,2,3,4,5].map(function(y){return '<button type="button" class="seg-i" data-fix="'+y+'" aria-pressed="false">'+y+'</button>';}).join('')+'</div></div>');
+   '<div class="field" style="display:block;margin-top:12px"><label style="display:block;margin-bottom:6px">První fixace (roky)</label><div class="seg" role="group" aria-label="Fixace" id="fxg" style="flex-wrap:wrap">'+[1,2,3,4,5].map(function(y){return '<button type="button" class="seg-i" data-fix="'+y+'" aria-pressed="false">'+y+'</button>';}).join('')+'</div></div>');
   ctrl.addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.rk;if(!k)return;L[k]=+e.target.value;fill();render();});
   ctrl.addEventListener('click',function(e){var f=e.target.closest('[data-fix]');if(f){L.fix=+f.dataset.fix;render();return;}var b=e.target.closest('[data-hor]');if(!b)return;L.hor=+b.dataset.hor;render();});
 }
