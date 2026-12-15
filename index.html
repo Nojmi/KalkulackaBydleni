@@ -124,7 +124,7 @@ function render(){
       '<div class="stats"><div class="st-m"><div class="lab">Zbývá měsíčně'+leftTip(x).replace('class="why"','class="why" style="margin:0 0 0 8px"')+'</div>'+
       '<div class="big'+ng(x.left)+'">'+kn(x.left)+'<small>Kč</small></div>'+
       '<span class="delta">'+(k==='D'?'Výchozí stav':sd(x.left-Dd.left)+' oproti dnešku')+'</span>'+(k===best?'<span class="delta good">z koupě vychází líp</span>':'')+'</div>'+
-      '<div class="st-y"><div class="lab">Za rok po ročních výdajích'+yearTip(x).replace('class="why"','class="why" style="margin:0 0 0 8px"')+'</div>'+
+      '<div class="st-y"><div class="lab">Za rok'+yearTip(x).replace('class="why"','class="why" style="margin:0 0 0 8px"')+'</div>'+
       '<div class="mid'+ng(x.yearLeft)+'">'+kn(x.yearLeft)+'<small>Kč</small></div></div></div>'+
       '<div class="vrow"><span class="lab">Bydlení celkem</span><span class="val num">'+houseTip(x)+kc(x.housing)+'</span></div>'+
       '<div class="vrow"><span class="lab">Dluh celkem</span><span class="val num">'+kc(x.debt)+'</span></div></article>';
@@ -405,7 +405,7 @@ function sankMain(x){
     '<p class="note">Je to pohled z čísel, která jsi zadal, a nejsem finanční poradce. Výsledek závisí na odhadech výdajů a úroku po refixaci. Přesné parametry ověř u banky.</p></div>');
 
   var mb=document.getElementById('mbar');
-  if(mb)mb.innerHTML='<div class="mb-t"><span class="mb-l">Prodat a koupit: zbývá měsíčně</span><b class="'+ng(R.A.left).trim()+'">'+kc(R.A.left)+'</b></div><div class="mb-t"><span class="mb-l">za rok</span><b class="'+ng(R.A.yearLeft).trim()+'">'+kc(R.A.yearLeft)+'</b></div><button type="button" data-go="inputs">Vstupy</button><button type="button" data-go="out">Výsledky</button>';
+  if(mb)mb.innerHTML='<div class="mb-n">'+esc(P.name)+' · Prodat a koupit</div><div class="mb-r"><div class="mb-t"><span class="mb-l">Zbývá měsíčně</span><b class="'+ng(R.A.left).trim()+'">'+kc(R.A.left)+'</b></div><div class="mb-t"><span class="mb-l">Za rok</span><b class="'+ng(R.A.yearLeft).trim()+'">'+kc(R.A.yearLeft)+'</b></div><button type="button" data-go="inputs">Vstupy</button><button type="button" data-go="out">Výsledky</button></div>';
   outEl.innerHTML='<div class="resA">'+sProf+sBud+sUsp+sSank+sSpine+sVyd+'</div><div class="resB">'+sRok+sSh+'</div>';
   var et=document.getElementById('expTot'),at=document.getElementById('annTot');
   if(et)et.textContent=kc(B.expTotal());
@@ -524,7 +524,6 @@ inEl.addEventListener('click',function(e){
 build();
 B.onChange(function(){var ae=document.activeElement;if(!(ae&&ae.id==='pname'))fill();render();});
 fill();render();
-setStatus('Ukázkové údaje. Výdaje domácnosti a roční výdaje jsou jen odhad, přepiš je podle svého účtu.');
 })();
 </script>
 <script src="sync.js"></script>
