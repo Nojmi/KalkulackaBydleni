@@ -109,7 +109,7 @@ function sim(p,scen,o){
   var pre=Math.max(0,Math.round(o.pre)),rr0=s.oldRate/1200;
   var balBuy=Math.max(0,s.oldBal);
   var price=hasNew?s.price:0,r=s.rateA,term=Math.round(s.term*12),loan0=0;
-  if(scen==='A')loan0=Math.max(0,s.price-(s.oldValue-s.sellCost-balBuy)-s.usedA);
+  if(scen==='A')loan0=Math.max(0,s.price-(s.saleUse>0?Math.min(s.saleUse,s.oldValue-s.sellCost-balBuy):s.oldValue-s.sellCost-balBuy)-s.usedA);
   var insK=(hasNew&&X.loan>0)?loan0/X.loan:1,ins0=hasNew?X.ins*insK:0;
   var nb=loan0,npay=hasNew?pmt(nb,r,s.term):0,ob=hasOld?balBuy:0,or=rr0,opay=c.payNow,obRef=Math.max(1,ob);
   var cash=X.savLeft-(hasNew?o.entry:0),inv=0,base=s.other+c.ann/12;
@@ -143,7 +143,7 @@ function sim(p,scen,o){
   a.min=Math.min.apply(null,a.cash);a.minT=a.cash.indexOf(a.min);
   a.neg=null;for(var j=0;j<=N;j++)if(a.cash[j]<0){a.neg=j;break;}
   var pay0=hasNew?pmt(loan0,s.rateA,s.term):0,oldNow=hasOld?(pre>0?c.payNow+s.oldIns:c.oldPay+s.oldInsAfter):0;
-  a.info={area:hasNew?(s.area||0):0,price:s.price,sale:s.oldValue-s.sellCost-balBuy,used:s.usedA,loan:loan0,rate:s.rateA,pay:pay0,ins:ins0,serv:hasNew?s.newServ:0,
+  a.info={area:hasNew?(s.area||0):0,price:s.price,sale:s.oldValue-s.sellCost-balBuy,saleIn:(s.saleUse>0?Math.min(s.saleUse,s.oldValue-s.sellCost-balBuy):s.oldValue-s.sellCost-balBuy),used:s.usedA,loan:loan0,rate:s.rateA,pay:pay0,ins:ins0,serv:hasNew?s.newServ:0,
     income:s.income,other:s.other,ann:c.ann,oldNow:oldNow,rent:0};
   a.info.left=a.info.income-a.info.other-(a.info.pay+a.info.ins+a.info.serv+a.info.oldNow-a.info.rent);
   a.info.year=a.info.left*12-a.info.ann;
@@ -213,8 +213,8 @@ function render(){
   var ib=rowI('Plocha bytu bez sklepa',I.area,J.area,m2,function(d){return I.area>0&&J.area>0?(d>=0?'+':'−')+fmtIn(Math.abs(d),1)+NB+'m²':'';})+
    rowI('Kupní cena',I.price,J.price,k0)+
    '<tr><td>Cena za m² bez sklepa</td><td class="num">'+(I.area>0?kc(I.price/I.area):'—')+'</td><td class="num">'+(J.area>0?kc(J.price/J.area):'—')+'</td><td class="num">'+(I.area>0&&J.area>0?kc(I.price/I.area-J.price/J.area):'')+'</td></tr>'+
-   rowI('Čistý výtěžek z prodeje starého bytu (cena − náklady − zbývající hypotéka)',I.sale,J.sale,k0)+
-   rowI('Vlastní peníze (rezervační záloha)',I.used,J.used,k0)+
+   rowI('Čistý výtěžek z prodeje starého bytu (cena − náklady − zbývající hypotéka)',I.sale,J.sale,k0)+rowI('Z toho použito do koupě',I.saleIn,J.saleIn,k0)+
+   rowI('Z úspor do koupě navíc',I.used,J.used,k0)+
    rowI('Jednorázové náklady při koupi (z úspor, mimo rekonstrukci)',L.entry,L.entry,k0)+
    '<tr class="hl"><td>Potřebný úvěr</td><td class="num">'+kc(I.loan)+'</td><td class="num">'+kc(J.loan)+'</td><td class="num">'+kc(I.loan-J.loan)+'</td></tr>'+
    '<tr><td>Úvěr jako podíl z ceny</td><td class="num">'+pc(I.loan/I.price*100,1)+'</td><td class="num">'+pc(J.loan/J.price*100,1)+'</td><td class="num">'+(pb1>=0?'+':'−')+fmtIn(Math.abs(pb1),1)+NB+'p. b.</td></tr>'+

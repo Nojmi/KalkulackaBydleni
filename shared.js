@@ -10,7 +10,8 @@ var PF=[
  ['area','Plocha bytu bez sklepa (pro cenu za m²)','m²',1],
  ['reno','Rekonstrukce a vybavení celkem (z úspor, nezvyšuje úvěr)','Kč'],
  ['newServ','Zálohy, energie a pojištění bytu','Kč/měs'],
- ['usedA','Vlastní peníze do koupě','Kč'],
+ ['saleUse','Z prodeje starého bytu dám do koupě (0 = celý čistý výtěžek)','Kč'],
+ ['usedA','Z úspor dám do koupě navíc','Kč'],
  ['rateA','Úrok nové hypotéky','% p. a.',2],
  ['term','Splatnost','let'],
  ['insA','Pojištění hypotéky','Kč/měs']
@@ -192,14 +193,15 @@ function calc(p){
   var oldPay=pmt(balFix,s.rateAfter,s.oldYears-m/12);
   var cash=s.oldValue-s.sellCost-balFix;
   var need=s.price;                         /* rekonstrukce se platí z úspor, ne z úvěru */
-  var loanA=Math.max(0,need-cash-s.usedA);
+  var saleIn=s.saleUse>0?Math.min(s.saleUse,cash):cash;   /* kolik z výtěžku jde do koupě; zbytek zůstane v rezervě */
+  var loanA=Math.max(0,need-saleIn-s.usedA);
   var payA=pmt(loanA,s.rateA,s.term);
   var A={loan:loanA,pay:payA,ins:s.insA,serv:s.newServ,oldPay:0,oldIns:0,oldServ:0};
   var C={loan:0,pay:0,ins:0,serv:0,oldPay:oldPay,oldIns:s.oldInsAfter,oldServ:s.oldServAfter};
   A.debt=loanA;C.debt=balFix;
   var D={loan:0,pay:0,ins:0,serv:0,oldPay:payNow,oldIns:s.oldIns,oldServ:s.oldServ,debt:s.oldBal};
-  A.cash=cash;
-  A.savLeft=s.savings-s.usedA-s.reno;C.savLeft=s.savings;D.savLeft=s.savings;
+  A.cash=cash;A.saleIn=saleIn;
+  A.savLeft=s.savings-s.usedA-s.reno+Math.max(0,cash-saleIn);C.savLeft=s.savings;D.savLeft=s.savings;
   [A,C,D].forEach(function(x){
     x.housing=x.pay+x.ins+x.serv+x.oldPay+x.oldIns+x.oldServ;
     x.left=s.income-s.other-x.housing;       /* zbývá měsíčně před ročními výdaji */
@@ -225,7 +227,7 @@ function fire(){listeners.forEach(function(f){f();});}
 function select(id){st.sel=id;save();fire();}
 function addProfile(){
   var c=cur(),v={};PIDS.forEach(function(k){v[k]=0;});
-  ['term','usedA','rateA'].forEach(function(k){v[k]=c.v[k];});
+  ['term','saleUse','usedA','rateA'].forEach(function(k){v[k]=c.v[k];});
   var p={id:st.nextId++,name:'Nový profil '+(st.profiles.length+1),note:'',v:v};
   st.profiles.push(p);st.sel=p.id;save();fire();return p;
 }
