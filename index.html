@@ -404,9 +404,40 @@ function sankMain(x){
     '<div class="verdict"><h3>Můj názor</h3>'+op.map(function(x){return '<p>'+x+'</p>';}).join('')+
     '<p class="note">Je to pohled z čísel, která jsi zadal, a nejsem finanční poradce. Výsledek závisí na odhadech výdajů a úroku po refixaci. Přesné parametry ověř u banky.</p></div>');
 
+  /* výhled po letech: růst příjmu a výdajů */
+  var NY=10,PJ=B.proj(P,NY);
+  function vyhSvg(){
+    var W=560,H=300,L=64,Rr=16,T=16,Bt=40,all=[];
+    ORDER.forEach(function(k){PJ[k].forEach(function(r){all.push(r.left);});});
+    var lo=Math.min.apply(null,all.concat([0])),hi=Math.max.apply(null,all);
+    var raw=(hi-lo)/4,stp=[10000,20000,25000,50000,100000].filter(function(z){return z>=raw;})[0]||100000;
+    var mn=Math.floor(lo/stp)*stp,mx=Math.ceil(hi/stp)*stp;if(mx===mn)mx=mn+stp;
+    var X=function(i){return L+(W-L-Rr)*i/(NY-1);},Y=function(v){return T+(H-T-Bt)*(1-(v-mn)/(mx-mn));};
+    var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Kolik zbývá měsíčně v dalších letech" style="width:100%;height:auto;max-width:'+W+'px">';
+    for(var gv=mn;gv<=mx+1;gv+=stp){var gy=Y(gv);o+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(L-8)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end" font-size="13" fill="var(--mut)">'+fmtIn(Math.round(gv/1000))+' tis.</text>';}
+    for(var i=0;i<NY;i++)o+='<text x="'+X(i).toFixed(1)+'" y="'+(H-24)+'" text-anchor="middle" font-size="13" fill="var(--mut)">'+(i+1)+'</text>';
+    o+='<text x="'+((L+W-Rr)/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="12" fill="var(--mut)">rok od dnešního stavu</text>';
+    ORDER.forEach(function(k){
+      var pts=PJ[k].map(function(r,i){return X(i).toFixed(1)+','+Y(r.left).toFixed(1);}).join(' ');
+      o+='<polyline points="'+pts+'" fill="none" stroke="var(--'+VC[k]+')" stroke-width="'+(k==='A'?3.4:2.4)+'" stroke-linejoin="round" stroke-linecap="round"/>';
+      var lr=PJ[k][NY-1];o+='<circle cx="'+X(NY-1).toFixed(1)+'" cy="'+Y(lr.left).toFixed(1)+'" r="4" fill="var(--'+VC[k]+')"/>';
+    });
+    return o+'</svg>';
+  }
+  var pa=PJ.A,pd=PJ.D,pcv=PJ.C;
+  var back=null;for(var yb=0;yb<NY;yb++){if(pa[yb].left>=pd[0].left){back=yb+1;break;}}
+  var vt='<table><thead><tr><th>Rok</th><th class="num">Příjem měsíčně</th><th class="num">Splátka + pojištění</th><th class="num">Splátka z příjmu</th><th class="num">Zbývá měsíčně</th><th class="num">Zbývá za rok</th><th class="num">Oproti dnešku</th></tr></thead><tbody>'+
+    pa.map(function(r,i){return '<tr><td>'+r.y+'</td><td class="num">'+kc(r.inc)+'</td><td class="num">'+kc(r.fixed)+'</td><td class="num">'+fmtIn(r.dsti*100,1)+' %</td><td class="num'+ng(r.left)+'">'+kc(r.left)+'</td><td class="num'+ng(r.yearLeft)+'">'+kc(r.yearLeft)+'</td><td class="num">'+sd(r.left-pd[0].left)+'</td></tr>';}).join('')+'</tbody></table>';
+  var ct='<table><thead><tr><th>Varianta</th><th class="num">Zbývá měsíčně: rok 1</th><th class="num">rok 5</th><th class="num">rok 10</th><th class="num">Za '+NY+' let celkem</th></tr></thead><tbody>'+
+    ORDER.map(function(k){var r=PJ[k];return '<tr><td>'+mk(k)+'</td><td class="num">'+kc(r[0].left)+'</td><td class="num">'+kc(r[4].left)+'</td><td class="num">'+kc(r[NY-1].left)+'</td><td class="num"><b>'+kc(r[NY-1].cum)+'</b></td></tr>';}).join('')+'</tbody></table>';
+  var vtxt=back===1?'Už v prvním roce máš po koupi víc než dnes.':back?'Po koupi zbývá měsíčně méně než dnes. Na dnešní úroveň (<b>'+kc(pd[0].left)+'</b>) se dostaneš v <b>'+back+'. roce</b>, pokud příjem poroste o '+fmtIn(S.incGrow,1)+' % ročně a výdaje o '+fmtIn(S.expGrow,1)+' %.':'Za '+NY+' let se na dnešní úroveň (<b>'+kc(pd[0].left)+'</b>) nedostaneš. Dnešní příjem a výdaje rostou o '+fmtIn(S.incGrow,1)+' % a '+fmtIn(S.expGrow,1)+' % ročně.';
+  var sVyh=panel('s-vyh','h-vyh','Výhled na '+NY+' let: jak se to zlepšuje','Příjem roste o '+fmtIn(S.incGrow,1)+' % ročně, výdaje a zálohy o '+fmtIn(S.expGrow,1)+' %. Splátka hypotéky zůstává stejná, proto její podíl na příjmu klesá. Rok 1 je dnešní stav.',
+    '<p class="note" style="margin-bottom:8px">'+vtxt+'</p>'+vyhSvg()+'<div class="sec-gap">'+tw('Výhled po letech: Prodat a koupit',vt)+'</div><div class="sec-gap">'+tw('Porovnání variant po letech',ct)+'</div>'+
+    '<p class="note">Čáry: '+ORDER.map(function(k){return mk(k);}).join(' ')+'. Model počítá s konstantní sazbou, takže po konci první fixace nového úvěru se splátka může zvýšit nebo snížit. Tohle řeší Výhled bohatství. Růst příjmu a výdajů se nastavuje v sekci Domácnost.</p>');
+
   var mb=document.getElementById('mbar');
   if(mb)mb.innerHTML='<div class="mb-n">'+esc(P.name)+' · Prodat a koupit</div><div class="mb-r"><div class="mb-t"><span class="mb-l">Zbývá měsíčně</span><b class="'+ng(R.A.left).trim()+'">'+kc(R.A.left)+'</b></div><div class="mb-t"><span class="mb-l">Za rok</span><b class="'+ng(R.A.yearLeft).trim()+'">'+kc(R.A.yearLeft)+'</b></div><button type="button" data-go="inputs">Vstupy</button><button type="button" data-go="out">Výsledky</button></div>';
-  outEl.innerHTML='<div class="resA">'+sProf+sBud+sUsp+sSank+sSpine+sVyd+'</div><div class="resB">'+sRok+sSh+'</div>';
+  outEl.innerHTML='<div class="resA">'+sProf+sBud+sUsp+sSank+sSpine+sVyd+'</div><div class="resB">'+sRok+sVyh+sSh+'</div>';
   var et=document.getElementById('expTot'),at=document.getElementById('annTot');
   if(et)et.textContent=kc(B.expTotal());
   if(at)at.textContent=kc(B.annTotal());

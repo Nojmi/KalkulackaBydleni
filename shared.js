@@ -33,7 +33,9 @@ var RIDS=RENO.map(function(f){return f[0];});
 /* společné údaje: [id, popis, jednotka, výchozí, desetinná místa] */
 var BG=[
  {t:'Domácnost',f:[
-  ['income','Čistý příjem domácnosti za měsíc (průměr)','Kč/měs',180000]
+  ['income','Čistý příjem domácnosti za měsíc (průměr)','Kč/měs',180000],
+  ['incGrow','Roční růst čistého příjmu (mzdy)','% p. a.',3,1],
+  ['expGrow','Roční růst výdajů a záloh (inflace)','% p. a.',2.5,1]
  ]},
  {t:'Starý byt dnes',f:[
   ['oldBal','Zbývá doplatit hypotéku dnes','Kč',3000000],
@@ -211,6 +213,23 @@ function calc(p){
   return {A:A,C:C,D:D,s:s,ann:ann,oldPay:oldPay,payNow:payNow,balFix:balFix,cash:cash};
 }
 
+/* výhled po letech: příjem a výdaje rostou, splátky hypotéky zůstávají nominálně stejné
+   (rok 1 = dnešní čísla; sazba se po fixaci nemění, to řeší Výhled bohatství) */
+function proj(p,n){
+  var R=calc(p),s=R.s,gi=1+(s.incGrow||0)/100,ge=1+(s.expGrow||0)/100,out={};
+  ['D','C','A'].forEach(function(k){
+    var x=R[k],rows=[],cum=0;
+    for(var t=0;t<n;t++){
+      var fi=Math.pow(gi,t),fe=Math.pow(ge,t);
+      var inc=s.income*fi,other=s.other*fe,fixed=x.pay+x.ins+x.oldPay+x.oldIns,housing=fixed+(x.serv+x.oldServ)*fe;
+      var left=inc-other-housing,yl=left*12-R.ann*fe;cum+=yl;
+      rows.push({y:t+1,inc:inc,other:other,fixed:fixed,housing:housing,left:left,yearLeft:yl,cum:cum,dsti:inc>0?fixed/inc:0});
+    }
+    out[k]=rows;
+  });
+  return out;
+}
+
 /* uživatelské rozhraní: navigace a čipy profilů */
 var CSS='.bnav{display:flex;gap:6px;flex-wrap:wrap}.bnav a{padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:500;font-size:14px}.bnav a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}'+
  '.bchips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bchips .lab{color:var(--muted);font-size:13px;margin-right:2px}.bchips button.chip{font:inherit;font-weight:500;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.bchips button.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}.bchips button.chip.add{border-style:dashed;color:var(--muted)}';
@@ -266,7 +285,7 @@ w.addEventListener('hashchange',function(){if(/^#[dp]=/.test(location.hash))loca
 
 load();fixAll();
 document.addEventListener('DOMContentLoaded',function(){var a=document.querySelector('nav.seg .seg-i.on');if(a&&a.scrollIntoView)try{a.scrollIntoView({inline:'center',block:'nearest'});}catch(e){}});
-w.BYD={RENO:RENO,RIDS:RIDS,renoTotal:renoTotal,fixReno:fixReno,st:st,PF:PF,BG:BG,EXP:EXP,ANN:ANN,BDEF:BDEF,PIDS:PIDS,BIDS:BIDS,cur:cur,calc:calc,save:save,expTotal:expTotal,annTotal:annTotal,
+w.BYD={RENO:RENO,RIDS:RIDS,renoTotal:renoTotal,fixReno:fixReno,st:st,PF:PF,BG:BG,EXP:EXP,ANN:ANN,BDEF:BDEF,PIDS:PIDS,BIDS:BIDS,cur:cur,calc:calc,proj:proj,save:save,expTotal:expTotal,annTotal:annTotal,
   kc:kc,fmtIn:fmtIn,parse:parse,sgn:sgn,esc:esc,pmt:pmt,
   select:select,addProfile:addProfile,dupProfile:dupProfile,delProfile:delProfile,resetAll:resetAll,shareUrl:shareUrl,
   mountNav:mountNav,mountChips:mountChips,onChange:onChange,fire:fire};

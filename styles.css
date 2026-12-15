@@ -207,7 +207,7 @@ tr.sel td,tr.sel th{background:var(--acc-soft)}
 /* ===== wrappers keep the brief's order by default ===== */
 .res{display:flex;flex-direction:column;gap:20px;min-width:0}
 .resA,.resB{display:contents}
-.s-prof{order:1;--ga:prof}.s-bud{order:2;--ga:bud}.s-sank{order:3;--ga:sank}.s-rentsank{order:4;--ga:rsank}.s-spine{order:5;--ga:spine}.s-rok{order:6;--ga:rok}.s-vyd{order:7;--ga:vyd}.s-naj{order:8;--ga:naj}.s-gr{order:9;--ga:gr}.s-sh{order:10;--ga:sh}
+.s-prof{order:1;--ga:prof}.s-bud{order:2;--ga:bud}.s-sank{order:3;--ga:sank}.s-rentsank{order:4;--ga:rsank}.s-spine{order:5;--ga:spine}.s-rok{order:6;--ga:rok}.s-vyh{order:6;--ga:vyh}.s-vyd{order:7;--ga:vyd}.s-naj{order:8;--ga:naj}.s-gr{order:9;--ga:gr}.s-sh{order:10;--ga:sh}
 
 /* ===== wide monitors: use the whole width ===== */
 @media (min-width:1500px){
@@ -224,7 +224,7 @@ tr.sel td,tr.sel th{background:var(--acc-soft)}
   .hrow{grid-template-columns:150px minmax(0,1fr) 120px}
   .wf{grid-template-columns:170px minmax(0,1fr) 100px}
   /* dvousloupcové výsledky */
-  .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"prof prof" "bud bud" "sank sank" "spine spine" "rok rok" "vyd vyd" "sh sh"}
+  .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"prof prof" "bud bud" "sank sank" "spine spine" "rok rok" "vyh vyh" "vyd vyd" "sh sh"}
   .cols{grid-template-columns:400px minmax(0,1fr)}
   .res .panel{grid-area:var(--ga);order:0}
 }

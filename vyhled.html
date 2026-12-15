@@ -62,7 +62,7 @@ td.pos{color:var(--acc);font-weight:600}
 (function(){
 var BY=BYD,st=BY.st,kc=BY.kc,fmtIn=BY.fmtIn,parse=BY.parse,esc=BY.esc,pmt=BY.pmt;
 var LS='bydleni-vyhled-v1',N=180;
-var DEF={g:3,rc:3,infl:2.5,gi:3,sell:2,maint:0.5,fix:3,rate2:5,rneg:9,pre:8,inv:50,ri:6,entry:80000,HZ:10,p1:0,p2:0,scen:'A'};
+var DEF={g:3,rc:3,sell:2,maint:0.5,fix:3,rate2:5,rneg:9,pre:8,inv:50,ri:6,entry:80000,HZ:10,p1:0,p2:0,scen:'A'};
 var L=Object.assign({},DEF);
 try{var o=JSON.parse(localStorage.getItem(LS));if(o)for(var k in DEF){if(typeof o[k]===typeof DEF[k])L[k]=o[k];}}catch(e){}
 L.scen='A';
@@ -73,9 +73,8 @@ var GROUPS=[
   ['g','Růst cen bytů ročně','% p. a.',1],
   ['rc','Výnos hotovosti na spořicím účtu ročně (po dani)','% p. a.',1],
   ['inv','Kolik z měsíčního přebytku jde do investic (zbytek zůstává v hotovosti)','%',0],
-  ['ri','Výnos investic ročně (po dani a poplatcích)','% p. a.',1],
-  ['infl','Růst výdajů, záloh a nájmu ročně (inflace)','% p. a.',1],
-  ['gi','Růst příjmu domácnosti ročně','% p. a.',1]]},
+  ['ri','Výnos investic ročně (po dani a poplatcích)','% p. a.',1]
+]},
  {t:'Prodej a provoz bytu',open:0,f:[
   ['sell','Náklady při prodeji (provize, právník) z ceny bytu','%',1],
   ['maint','Údržba a opravy bytu ročně z jeho ceny','%',2],
@@ -94,7 +93,7 @@ function fill(){inEl.querySelectorAll('input[data-k]').forEach(function(el){el.v
 inEl.addEventListener('input',function(e){var el=e.target;if(!el.dataset||!el.dataset.k)return;L[el.dataset.k]=parse(el.value);saveL();render();});
 inEl.addEventListener('focusin',function(e){if(e.target.tagName==='INPUT')e.target.select();});
 inEl.addEventListener('focusout',function(e){var el=e.target;if(el.dataset&&el.dataset.k)el.value=fmtIn(L[el.dataset.k],+el.dataset.d);});
-inEl.addEventListener('click',function(e){if(e.target.closest('[data-reset]')){['g','rc','inv','ri','infl','gi','sell','maint','entry','fix','rate2','rneg','pre'].forEach(function(k){L[k]=DEF[k];});saveL();fill();render();}});
+inEl.addEventListener('click',function(e){if(e.target.closest('[data-reset]')){['g','rc','inv','ri','sell','maint','entry','fix','rate2','rneg','pre'].forEach(function(k){L[k]=DEF[k];});saveL();fill();render();}});
 var tabR=document.getElementById('tabR'),tabI=document.getElementById('tabI');
 function setTab(i){document.body.classList.toggle('show-inputs',i);tabR.setAttribute('aria-pressed',String(!i));tabI.setAttribute('aria-pressed',String(i));window.scrollTo(0,0);}
 tabR.addEventListener('click',function(){setTab(false);});tabI.addEventListener('click',function(){setTab(true);});
@@ -104,7 +103,7 @@ tabR.addEventListener('click',function(){setTab(false);});tabI.addEventListener(
    Začíná po refixaci staré hypotéky (stejný okamžik jako základní kalkulačka). Měsíční kroky t = 1..180. */
 function sim(p,scen,o){
   var c=BY.calc(p),s=c.s,X=c[scen],hasNew=scen!=='C',hasOld=false;
-  var gV=Math.pow(1+o.g/100,1/12),gI=Math.pow(1+o.infl/100,1/12),gW=Math.pow(1+o.gi/100,1/12),gC=Math.pow(1+o.rc/100,1/12),gE=Math.pow(1+o.ri/100,1/12),gN=Math.pow(1+o.rneg/100,1/12);
+  var gV=Math.pow(1+o.g/100,1/12),gI=Math.pow(1+(s.expGrow||0)/100,1/12),gW=Math.pow(1+(s.incGrow||0)/100,1/12),gC=Math.pow(1+o.rc/100,1/12),gE=Math.pow(1+o.ri/100,1/12),gN=Math.pow(1+o.rneg/100,1/12);
   /* stará hypotéka: zůstatek k datu koupy = zadaný zůstatek (dnes), po koupě ještě pre měsíců běží stará sazba */
   var pre=Math.max(0,Math.round(o.pre)),rr0=s.oldRate/1200;
   var balBuy=Math.max(0,s.oldBal);
