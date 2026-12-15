@@ -54,7 +54,7 @@ td.pos{color:var(--acc);font-weight:600}
   <aside class="stack inputs panel-inputs" id="inputs" aria-label="Předpoklady"></aside>
   <main class="stack res one panel-results" id="results" aria-live="polite"></main>
 </div>
-<footer class="foot">Orientační model, ne finanční ani daňové poradenství. Začíná koupí 1. 3. 2027 (starý byt se prodá nebo pronajme k tomuto datu, do konce fixace běží stará hypotéka za dnešní sazbu, poplatek za předčasné splacení se nepočítá). Růst cen bytů, výnosy i inflace jsou konstantní průměry, skutečnost kolísá a výsledek na nich hodně záleží. Daň z výnosů z hotovosti a investic se nepočítá. Ukládá jen v tomto prohlížeči (klíč bydleni-vyhled-v1), nesynchronizuje se do cloudu. Profily bytů, příjem, výdaje a starý byt se čtou ze základní kalkulačky.</footer>
+<footer class="foot">Orientační model, ne finanční ani daňové poradenství. Začíná koupí 1. 3. 2027 (starý byt se prodá k tomuto datu, do konce fixace běží stará hypotéka za dnešní sazbu, poplatek za předčasné splacení se nepočítá). Růst cen bytů, výnosy i inflace jsou konstantní průměry, skutečnost kolísá a výsledek na nich hodně záleží. Daň z výnosů z hotovosti a investic se nepočítá. Ukládá jen v tomto prohlížeči (klíč bydleni-vyhled-v1), nesynchronizuje se do cloudu. Profily bytů, příjem, výdaje a starý byt se čtou ze základní kalkulačky.</footer>
 </div>
 
 <script src="shared.js"></script>
@@ -65,6 +65,7 @@ var LS='bydleni-vyhled-v1',N=180;
 var DEF={g:3,rc:3,infl:2.5,gi:3,sell:2,maint:0.5,fix:3,rate2:5,rneg:9,pre:8,inv:50,ri:6,entry:80000,HZ:10,p1:0,p2:0,scen:'A'};
 var L=Object.assign({},DEF);
 try{var o=JSON.parse(localStorage.getItem(LS));if(o)for(var k in DEF){if(typeof o[k]===typeof DEF[k])L[k]=o[k];}}catch(e){}
+L.scen='A';
 function saveL(){try{localStorage.setItem(LS,JSON.stringify(L));}catch(e){}}
 
 var GROUPS=[
@@ -99,16 +100,16 @@ function setTab(i){document.body.classList.toggle('show-inputs',i);tabR.setAttri
 tabR.addEventListener('click',function(){setTab(false);});tabI.addEventListener('click',function(){setTab(true);});
 
 /* ---------- model ---------- */
-/* scen: A = starý byt prodám, B = starý byt pronajmu, C = zůstanu (bez nákupu).
+/* scen: A = starý byt prodám (C = zůstanu, bez nákupu, v modulu se nepoužívá).
    Začíná po refixaci staré hypotéky (stejný okamžik jako základní kalkulačka). Měsíční kroky t = 1..180. */
 function sim(p,scen,o){
-  var c=BY.calc(p),s=c.s,X=c[scen],hasNew=scen!=='C',hasOld=scen!=='A';
+  var c=BY.calc(p),s=c.s,X=c[scen],hasNew=scen!=='C',hasOld=false;
   var gV=Math.pow(1+o.g/100,1/12),gI=Math.pow(1+o.infl/100,1/12),gW=Math.pow(1+o.gi/100,1/12),gC=Math.pow(1+o.rc/100,1/12),gE=Math.pow(1+o.ri/100,1/12),gN=Math.pow(1+o.rneg/100,1/12);
   /* stará hypotéka: zůstatek k datu koupy = zadaný zůstatek (dnes), po koupě ještě pre měsíců běží stará sazba */
   var pre=Math.max(0,Math.round(o.pre)),rr0=s.oldRate/1200;
   var balBuy=Math.max(0,s.oldBal);
-  var price=hasNew?s.price:0,r=(scen==='A'?s.rateA:s.rateB),term=Math.round(s.term*12),loan0=0;
-  if(scen==='A')loan0=Math.max(0,s.price-(s.oldValue-s.sellCost-balBuy)-s.usedA);else if(scen==='B')loan0=X.loan;
+  var price=hasNew?s.price:0,r=s.rateA,term=Math.round(s.term*12),loan0=0;
+  if(scen==='A')loan0=Math.max(0,s.price-(s.oldValue-s.sellCost-balBuy)-s.usedA);
   var insK=(hasNew&&X.loan>0)?loan0/X.loan:1,ins0=hasNew?X.ins*insK:0;
   var nb=loan0,npay=hasNew?pmt(nb,r,s.term):0,ob=hasOld?balBuy:0,or=rr0,opay=c.payNow,obRef=Math.max(1,ob);
   var cash=X.savLeft-(hasNew?o.entry:0),inv=0,base=s.other+c.ann/12;
@@ -129,7 +130,7 @@ function sim(p,scen,o){
       oi=ob*or;var q=Math.min(opay,ob+oi);oins=t<=pre?s.oldIns:s.oldInsAfter*ob/obRef;ob+=oi-q;if(ob<0.5)ob=0;op=q;
     }
     var serv=(hasNew?s.newServ:0)*fI,maint=price*o.maint/1200*fI;
-    var oserv=scen==='C'?(t<=pre?s.oldServ:s.oldServAfter)*fI:0,rent=scen==='B'?c.rentNet*fI:0;
+    var oserv=scen==='C'?(t<=pre?s.oldServ:s.oldServAfter)*fI:0,rent=0;
     var inc=s.income*Math.pow(gW,t-1),exp=base*fI;
     var sur=inc-exp-(pay+ins+serv+maint)-(op+oins+oserv)+rent;
     cash=cash>=0?cash*gC:cash*gN;inv*=gE;
@@ -141,9 +142,9 @@ function sim(p,scen,o){
   }
   a.min=Math.min.apply(null,a.cash);a.minT=a.cash.indexOf(a.min);
   a.neg=null;for(var j=0;j<=N;j++)if(a.cash[j]<0){a.neg=j;break;}
-  var pay0=hasNew?pmt(loan0,(scen==='A'?s.rateA:s.rateB),s.term):0,oldNow=hasOld?(pre>0?c.payNow+s.oldIns:c.oldPay+s.oldInsAfter):0;
-  a.info={area:hasNew?(s.area||0):0,price:s.price,sale:s.oldValue-s.sellCost-balBuy,used:scen==='A'?s.usedA:s.usedB,loan:loan0,rate:(scen==='A'?s.rateA:s.rateB),pay:pay0,ins:ins0,serv:hasNew?s.newServ:0,
-    income:s.income,other:s.other,ann:c.ann,oldNow:oldNow,rent:scen==='B'?c.rentNet:0};
+  var pay0=hasNew?pmt(loan0,s.rateA,s.term):0,oldNow=hasOld?(pre>0?c.payNow+s.oldIns:c.oldPay+s.oldInsAfter):0;
+  a.info={area:hasNew?(s.area||0):0,price:s.price,sale:s.oldValue-s.sellCost-balBuy,used:s.usedA,loan:loan0,rate:s.rateA,pay:pay0,ins:ins0,serv:hasNew?s.newServ:0,
+    income:s.income,other:s.other,ann:c.ann,oldNow:oldNow,rent:0};
   a.info.left=a.info.income-a.info.other-(a.info.pay+a.info.ins+a.info.serv+a.info.oldNow-a.info.rent);
   a.info.year=a.info.left*12-a.info.ann;
   a.c=c;a.loan0=loan0;a.balBuy=balBuy;return a;
@@ -202,10 +203,9 @@ function mk(k,n){return '<span class="vh"><span class="mk" aria-hidden="true" st
 function render(){
   pick();saveL();
   var pa=P(L.p1),pb=P(L.p2),hz=L.HZ,t=hz*12,R=runAll(L),nm={a:pa.name,b:pb.name};
-  var sc=L.scen==='A'?'Starý byt prodáme':'Starý byt pronajmeme';
   var opt=function(sel){return st.profiles.map(function(p){return '<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+esc(p.name)+' ('+kc(p.v.price)+')</option>';}).join('');};
-  var h=panel('h-v','Co porovnáváme','Dva byty, které si vyberete, a co se stane se starým bytem. Čísla se berou ze základní kalkulačky (příjem, výdaje, hypotéka, úspory).',
-   '<div class="sel3"><div><label for="s1">Byt 1</label><select id="s1">'+opt(L.p1)+'</select></div><div><label for="s2">Byt 2</label><select id="s2">'+opt(L.p2)+'</select></div><div><label for="s3">Starý byt</label><select id="s3"><option value="A"'+(L.scen==='A'?' selected':'')+'>Prodáme ho</option><option value="B"'+(L.scen==='B'?' selected':'')+'>Pronajmeme ho</option></select></div></div>'+
+  var h=panel('h-v','Co porovnáváme','Dva byty, které si vyberete. Starý byt se prodá. Čísla se berou ze základní kalkulačky (příjem, výdaje, hypotéka, úspory).',
+   '<div class="sel3"><div><label for="s1">Byt 1</label><select id="s1">'+opt(L.p1)+'</select></div><div><label for="s2">Byt 2</label><select id="s2">'+opt(L.p2)+'</select></div></div>'+
    '<div class="hz" role="group" aria-label="Horizont">'+[5,10,15].map(function(y){return '<button type="button" data-hz="'+y+'" aria-pressed="'+(y===hz)+'">Za '+y+' let</button>';}).join('')+'</div>');
   var A=R.a,B=R.b;
   var I=A.info,J=B.info,rowI=function(lab,x,y,f,dif){return '<tr><td>'+lab+'</td><td class="num">'+f(x)+'</td><td class="num">'+f(y)+'</td><td class="num'+ng(x-y)+'">'+(typeof dif==='function'?dif(x-y):f(x-y))+'</td></tr>';};
@@ -213,7 +213,7 @@ function render(){
   var ib=rowI('Plocha bytu bez sklepa',I.area,J.area,m2,function(d){return I.area>0&&J.area>0?(d>=0?'+':'−')+fmtIn(Math.abs(d),1)+NB+'m²':'';})+
    rowI('Kupní cena',I.price,J.price,k0)+
    '<tr><td>Cena za m² bez sklepa</td><td class="num">'+(I.area>0?kc(I.price/I.area):'—')+'</td><td class="num">'+(J.area>0?kc(J.price/J.area):'—')+'</td><td class="num">'+(I.area>0&&J.area>0?kc(I.price/I.area-J.price/J.area):'')+'</td></tr>'+
-   (L.scen==='A'?rowI('Čistý výtěžek z prodeje starého bytu (cena − náklady − zbývající hypotéka)',I.sale,J.sale,k0):'<tr><td>Starý byt</td><td class="num" colspan="3">zůstává a pronajímá se, nic se neprodává</td></tr>')+
+   rowI('Čistý výtěžek z prodeje starého bytu (cena − náklady − zbývající hypotéka)',I.sale,J.sale,k0)+
    rowI('Vlastní peníze (rezervační záloha)',I.used,J.used,k0)+
    rowI('Jednorázové náklady při koupi (z úspor, mimo rekonstrukci)',L.entry,L.entry,k0)+
    '<tr class="hl"><td>Potřebný úvěr</td><td class="num">'+kc(I.loan)+'</td><td class="num">'+kc(J.loan)+'</td><td class="num">'+kc(I.loan-J.loan)+'</td></tr>'+
@@ -222,7 +222,6 @@ function render(){
    rowI('Splátka úvěru',I.pay,J.pay,k0)+
    rowI('Pojištění hypotéky',I.ins,J.ins,k0)+
    rowI('Zálohy, energie a pojištění bytu',I.serv,J.serv,k0)+
-   (L.scen==='B'?rowI('Starý byt: splátka a pojištění staré hypotéky',I.oldNow,J.oldNow,k0)+rowI('Starý byt: čistý nájem',I.rent,J.rent,k0):'')+
    rowI('Čistý příjem domácnosti',I.income,J.income,k0)+
    rowI('Výdaje domácnosti (bez bydlení) měsíčně',I.other,J.other,k0)+
    '<tr class="hl"><td>Zbývá z příjmu měsíčně</td><td class="num">'+kc(I.left)+'</td><td class="num">'+kc(J.left)+'</td><td class="num'+ng(I.left-J.left)+'">'+kc(I.left-J.left)+'</td></tr>'+
@@ -287,14 +286,13 @@ function render(){
      tw('Menší úvěr','<table class="nomin"><thead><tr><th>Položka</th><th class="num">Hodnota</th></tr></thead><tbody>'+rl.map(function(r){return '<tr><td>'+r[0]+'</td><td class="num">'+r[1]+'</td></tr>';}).join('')+'</tbody></table>')+
      '<p class="note">Úroky jsou za dobu od koupy včetně zvýšené sazby po fixaci. Nižší splátka se přes měsíční přebytek projeví v úsporách výše.</p>');
   }
-  var rows=[['Hodnota nového bytu',function(q){return q.val[t];}],['Hodnota starého bytu (jen při pronájmu)',function(q){return q.valOld[t];}],['Hotovost',function(q){return q.cash[t];}],['Investice',function(q){return q.invs[t];}],['Dluh z nového úvěru',function(q){return -q.dNew[t];}],['Dluh ze staré hypotéky',function(q){return -q.dOld[t];}]];
+  var rows=[['Hodnota nového bytu',function(q){return q.val[t];}],['Hotovost',function(q){return q.cash[t];}],['Investice',function(q){return q.invs[t];}],['Dluh z nového úvěru',function(q){return -q.dNew[t];}],['Dluh ze staré hypotéky',function(q){return -q.dOld[t];}]];
   var body='';rows.forEach(function(r){var x=r[1](A),y=r[1](B);body+='<tr><td>'+r[0]+'</td><td class="num'+ng(x)+'">'+kc(x)+'</td><td class="num'+ng(y)+'">'+kc(y)+'</td><td class="num'+ng(x-y)+'">'+kc(x-y)+'</td></tr>';});
   body+='<tr class="hl"><td>Čisté jmění</td><td class="num">'+kc(A.nw[t])+'</td><td class="num">'+kc(B.nw[t])+'</td><td class="num'+ng(dd)+'">'+kc(dd)+'</td></tr>';
   var fee=function(q){return (q.val[t]+q.valOld[t])*L.sell/100;};
   body+='<tr><td>Po nákladech prodeje ('+pc(L.sell,1)+' z hodnoty bytů)</td><td class="num">'+kc(A.nw[t]-fee(A))+'</td><td class="num">'+kc(B.nw[t]-fee(B))+'</td><td class="num'+ng(dd-fee(A)+fee(B))+'">'+kc(dd-fee(A)+fee(B))+'</td></tr>';
   body+='<tr><td>Zaplacené úroky za období</td><td class="num">'+kc(A.int[t])+'</td><td class="num">'+kc(B.int[t])+'</td><td class="num'+ng(-(A.int[t]-B.int[t]))+'">'+kc(A.int[t]-B.int[t])+'</td></tr>';
   body+='<tr><td>Zaplaceno za bydlení celkem (splátky, pojištění, zálohy, údržba)</td><td class="num">'+kc(A.paid[t])+'</td><td class="num">'+kc(B.paid[t])+'</td><td class="num">'+kc(A.paid[t]-B.paid[t])+'</td></tr>';
-  if(L.scen==='B')body+='<tr><td>Čistý nájem ze starého bytu za období</td><td class="num">'+kc(A.rent[t])+'</td><td class="num">'+kc(B.rent[t])+'</td><td class="num">'+kc(A.rent[t]-B.rent[t])+'</td></tr>';
   body+='<tr><td>Nejnižší hotovost v prvních '+hz+' letech</td><td class="num'+ng(Math.min.apply(null,A.cash.slice(0,t+1)))+'">'+kc(Math.min.apply(null,A.cash.slice(0,t+1)))+'</td><td class="num'+ng(Math.min.apply(null,B.cash.slice(0,t+1)))+'">'+kc(Math.min.apply(null,B.cash.slice(0,t+1)))+'</td><td class="num"></td></tr>';
   h+=panel('h-t','Rozpad za '+hz+' let','Odkud se čisté jmění bere. Poslední sloupec je rozdíl Byt 1 − Byt 2.',
    tw('Rozpad čistého jmění','<table><thead><tr><th>Položka</th><th class="num">'+esc(pa.name)+'</th><th class="num">'+esc(pb.name)+'</th><th class="num">Rozdíl</th></tr></thead><tbody>'+body+'</tbody></table>'));
@@ -353,7 +351,7 @@ function render(){
    '<div class="verdict sec-gap"><h3>Můj názor (Claude, '+'25. 11. 2026'+')</h3><ul>'+op.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></div><p class="note">Nejsem finanční poradce ani odhadce. Model používá konstantní růst cen a sazby a nepočítá daně z výnosů, poplatek za předčasné splacení a stav bytů.</p>');
   res.innerHTML=h;bindChart(ch);bindChart(ch2);bindChart(ch3);
 }
-res.addEventListener('change',function(e){var id=e.target.id;if(id==='s1')L.p1=+e.target.value;else if(id==='s2')L.p2=+e.target.value;else if(id==='s3')L.scen=e.target.value;else return;saveL();render();});
+res.addEventListener('change',function(e){var id=e.target.id;if(id==='s1')L.p1=+e.target.value;else if(id==='s2')L.p2=+e.target.value;else return;saveL();render();});
 res.addEventListener('click',function(e){var b=e.target.closest('[data-hz]');if(b){L.HZ=+b.dataset.hz;saveL();render();}});
 BY.onChange(function(){fill();render();});
 fill();render();

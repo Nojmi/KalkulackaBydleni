@@ -10,13 +10,10 @@ var PF=[
  ['area','Plocha bytu bez sklepa (pro cenu za m²)','m²',1],
  ['reno','Rekonstrukce a vybavení celkem (z úspor, nezvyšuje úvěr)','Kč'],
  ['newServ','Zálohy, energie a pojištění bytu','Kč/měs'],
- ['usedA','Vlastní peníze do koupě, když starý byt prodáte','Kč'],
- ['usedB','Vlastní peníze do koupě, když starý byt necháte','Kč'],
- ['rateA','Úrok, když starý byt prodáte','% p. a.',2],
- ['rateB','Úrok, když starý byt necháte','% p. a.',2],
+ ['usedA','Vlastní peníze do koupě','Kč'],
+ ['rateA','Úrok nové hypotéky','% p. a.',2],
  ['term','Splatnost','let'],
- ['insA','Pojištění hypotéky, když starý byt prodáte','Kč/měs'],
- ['insB','Pojištění hypotéky, když starý byt necháte','Kč/měs']
+ ['insA','Pojištění hypotéky','Kč/měs']
 ];
 /* rozpis rekonstrukce: součet jde do pole reno a platí se z úspor, ne z úvěru */
 var RENO=[
@@ -54,22 +51,6 @@ var BG=[
  ]},
  {t:'Úspory',f:[
   ['savings','Úspory a investice celkem','Kč',2000000]
- ]},
- {t:'Pronájem starého bytu',f:[
-  ['rent','Nájem za měsíc','Kč/měs',28000],
-  ['occ','Kolik měsíců v roce je byt pronajatý','z 12',12],
-  ['svjTotal','Předpis záloh SVJ za byt celkem','Kč/měs',7292],
-  ['owner','z toho platí vlastník (fond oprav, správa, pojištění domu)','Kč/měs',3984],
-  ['repairs','Opravy a drobné náklady','Kč/měs',1000],
-  ['taxMode','Jak se počítá daň z nájmu','',3,0,[[1,'A: paušál 30 % výdajů'],[2,'B: skutečné výdaje'],[3,'C: skutečné výdaje + odpisy']]],
-  ['taxYear','Za který rok pronájmu se daň počítá','',1,0,[[1,'1. rok (odpis 1,4 %)'],[2,'další roky (odpis 2 %)']]],
-  ['acqPrice','Pořizovací cena starého bytu (základ odpisů)','Kč',4000000],
-  ['landVal','z toho pozemek (neodepisuje se)','Kč',0],
-  ['interestYr','Roční úrok z hypotéky pro daň (0 = spočítá se sám)','Kč/rok',0],
-  ['real','Započítat i realističtější položky','',0,0,[[0,'Ne'],[1,'Ano']]],
-  ['vacantM','Prázdné měsíce za rok (jen když je zapnuto)','měs.',1],
-  ['tenantCost','Výměna nájemníka a provize (jen když je zapnuto)','Kč/rok',10000],
-  ['propTax','Daň z nemovitých věcí (jen když je zapnuto)','Kč/rok',1000]
  ]}
 ];
 /* měsíční výdaje domácnosti mimo bydlení (výchozí rozdělení je jen odhad, přepiš podle účtu) */
@@ -112,10 +93,10 @@ EXP.forEach(function(e){EDEF[e[0]]=e[2];});
 ANN.forEach(function(e){ADEF[e[0]]=e[2];});
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function seed(){return [
- {id:1,name:'Silurská 4+kk, 94 m²',note:'Ukázka',v:{price:13998700,reno:350000,newServ:17000,usedA:1000000,usedB:1000000,rateA:5,rateB:5.29,term:30,insA:5000,insB:6500}},
- {id:2,name:'Sazovická, Zličín 4+kk, 116 m²',note:'Terasa, 2 garážová stání. Zálohy a pojištění jsou odhad.',v:{price:17950000,reno:350000,newServ:11650,usedA:1000000,usedB:1000000,rateA:4.79,rateB:4.79,term:30,insA:6900,insB:9976}},
- {id:3,name:'Kutrovická, Řepy 4+kk, 141 m²',note:'3. NP z 4, rok 2015, 2 garážová stání a sklep v ceně, cena vč. provize a právního servisu. Pojištění podle kalkulačky Moneta (6 336 Kč při hypotéce 11 mil.), zálohy jsou odhad.',v:{price:16950000,reno:350000,newServ:15000,usedA:1000000,usedB:1000000,rateA:4.79,rateB:4.79,term:30,insA:6336,insB:9386}},
- {id:4,name:'Přeučilova, Stodůlky 4+kk, 86 m²',note:'Poslední patro, výtah, terasa 99 m² + balkon 10 m², 2 parkovací stání a sklep 5 m². Měsíční náklady 4 933 Kč (z toho fond oprav 1 561 Kč). Cena klesla z 16 990 000 Kč. Pojištění hypotéky je odhad podle Moneta (úměrně výši úvěru).',v:{price:15950000,reno:350000,newServ:4933,usedA:1000000,usedB:1000000,rateA:4.79,rateB:4.79,term:30,insA:5800,insB:8800}}
+ {id:1,name:'Silurská 4+kk, 94 m²',note:'Ukázka',v:{price:13998700,reno:350000,newServ:17000,usedA:1000000,rateA:5,term:30,insA:5000}},
+ {id:2,name:'Sazovická, Zličín 4+kk, 116 m²',note:'Terasa, 2 garážová stání. Zálohy a pojištění jsou odhad.',v:{price:17950000,reno:350000,newServ:11650,usedA:1000000,rateA:4.79,term:30,insA:6900}},
+ {id:3,name:'Kutrovická, Řepy 4+kk, 141 m²',note:'3. NP z 4, rok 2015, 2 garážová stání a sklep v ceně, cena vč. provize a právního servisu. Pojištění podle kalkulačky Moneta (6 336 Kč při hypotéce 11 mil.), zálohy jsou odhad.',v:{price:16950000,reno:350000,newServ:15000,usedA:1000000,rateA:4.79,term:30,insA:6336}},
+ {id:4,name:'Přeučilova, Stodůlky 4+kk, 86 m²',note:'Poslední patro, výtah, terasa 99 m² + balkon 10 m², 2 parkovací stání a sklep 5 m². Měsíční náklady 4 933 Kč (z toho fond oprav 1 561 Kč). Cena klesla z 16 990 000 Kč. Pojištění hypotéky je odhad podle Moneta (úměrně výši úvěru).',v:{price:15950000,reno:350000,newServ:4933,usedA:1000000,rateA:4.79,term:30,insA:5800}}
 ];}
 
 var st={base:clone(BDEF),exp:clone(EDEF),ann:clone(ADEF),profiles:seed(),sel:1,nextId:5};
@@ -199,25 +180,6 @@ function pmt(P,rate,years){
   return P*r/(1-Math.pow(1+r,-n));
 }
 
-/* úrok z hypotéky za zvolený rok pronájmu (anuita po refixaci) */
-function autoInterest(bal,ratePct,pay,yr){
-  var r=ratePct/1200,tot=0,b=bal,i;
-  for(i=0;i<12*yr&&b>0;i++){var it=b*r;if(i>=12*(yr-1))tot+=it;b=Math.max(0,b-(pay-it));}
-  return tot;
-}
-/* daň z nájmu 15 %: A paušál 30 %, B skutečné výdaje, C skutečné výdaje + odpisy budovy (skupina 6: 1,4 % v 1. roce, pak 2 %) */
-function rentTax(s,balFix,oldPay,mode){
-  mode=mode||s.taxMode;
-  var eff=Math.max(0,Math.min(12,s.occ-(s.real?s.vacantM:0)));
-  var rentY=s.rent*eff,extraY=s.real?s.tenantCost+s.propTax:0;
-  var yr=s.taxYear===2?2:1;
-  var interest=s.interestYr>0?s.interestYr:autoInterest(balFix,s.rateAfter,oldPay,yr);
-  var svjY=s.owner*12,insY=s.oldInsAfter*12,repY=s.repairs*12;
-  var dep=mode===3?Math.max(0,s.acqPrice-s.landVal)*(yr===1?0.014:0.02):0;
-  var costs=mode===1?rentY*0.3:interest+svjY+insY+repY+extraY+dep;
-  var base=Math.max(0,rentY-costs),taxY=base*0.15;
-  return {mode:mode,eff:eff,rentY:rentY,interest:interest,svjY:svjY,insY:insY,repY:repY,extraY:extraY,dep:dep,costs:costs,base:base,taxY:taxY,tax:taxY/12,extraM:extraY/12};
-}
 /* výpočet jedné nemovitosti (profilu) */
 function calc(p){
   var s={},k;for(k in st.base)s[k]=st.base[k];for(k in p.v)s[k]=p.v[k];
@@ -231,24 +193,20 @@ function calc(p){
   var cash=s.oldValue-s.sellCost-balFix;
   var need=s.price;                         /* rekonstrukce se platí z úspor, ne z úvěru */
   var loanA=Math.max(0,need-cash-s.usedA);
-  var loanB=Math.max(0,need-s.usedB);
-  var payA=pmt(loanA,s.rateA,s.term),payB=pmt(loanB,s.rateB,s.term);
-  var T=rentTax(s,balFix,oldPay);s.tax=T.tax;s.taxInfo=T;s.rentGross=T.rentY/12;
-  var rentNet=T.rentY/12-s.owner-s.repairs-T.tax-T.extraM;
-  var A={loan:loanA,pay:payA,ins:s.insA,serv:s.newServ,oldPay:0,oldIns:0,oldServ:0,rent:0};
-  var B={loan:loanB,pay:payB,ins:s.insB,serv:s.newServ,oldPay:oldPay,oldIns:s.oldInsAfter,oldServ:0,rent:rentNet};
-  var C={loan:0,pay:0,ins:0,serv:0,oldPay:oldPay,oldIns:s.oldInsAfter,oldServ:s.oldServAfter,rent:0};
-  A.debt=loanA;B.debt=loanB+balFix;C.debt=balFix;
-  var D={loan:0,pay:0,ins:0,serv:0,oldPay:payNow,oldIns:s.oldIns,oldServ:s.oldServ,rent:0,debt:s.oldBal};
+  var payA=pmt(loanA,s.rateA,s.term);
+  var A={loan:loanA,pay:payA,ins:s.insA,serv:s.newServ,oldPay:0,oldIns:0,oldServ:0};
+  var C={loan:0,pay:0,ins:0,serv:0,oldPay:oldPay,oldIns:s.oldInsAfter,oldServ:s.oldServAfter};
+  A.debt=loanA;C.debt=balFix;
+  var D={loan:0,pay:0,ins:0,serv:0,oldPay:payNow,oldIns:s.oldIns,oldServ:s.oldServ,debt:s.oldBal};
   A.cash=cash;
-  A.savLeft=s.savings-s.usedA-s.reno;B.savLeft=s.savings-s.usedB-s.reno;C.savLeft=s.savings;D.savLeft=s.savings;
-  [A,B,C,D].forEach(function(x){
-    x.housing=x.pay+x.ins+x.serv+x.oldPay+x.oldIns+x.oldServ-x.rent;
+  A.savLeft=s.savings-s.usedA-s.reno;C.savLeft=s.savings;D.savLeft=s.savings;
+  [A,C,D].forEach(function(x){
+    x.housing=x.pay+x.ins+x.serv+x.oldPay+x.oldIns+x.oldServ;
     x.left=s.income-s.other-x.housing;       /* zbývá měsíčně před ročními výdaji */
     x.yearLeft=x.left*12-ann;                 /* zbývá ročně po všech výdajích */
     x.yearMonthly=x.yearLeft/12;
   });
-  return {A:A,B:B,C:C,D:D,s:s,ann:ann,oldPay:oldPay,payNow:payNow,balFix:balFix,cash:cash,rentNet:rentNet};
+  return {A:A,C:C,D:D,s:s,ann:ann,oldPay:oldPay,payNow:payNow,balFix:balFix,cash:cash};
 }
 
 /* uživatelské rozhraní: navigace a čipy profilů */
@@ -267,7 +225,7 @@ function fire(){listeners.forEach(function(f){f();});}
 function select(id){st.sel=id;save();fire();}
 function addProfile(){
   var c=cur(),v={};PIDS.forEach(function(k){v[k]=0;});
-  ['term','usedA','usedB','rateA','rateB'].forEach(function(k){v[k]=c.v[k];});
+  ['term','usedA','rateA'].forEach(function(k){v[k]=c.v[k];});
   var p={id:st.nextId++,name:'Nový profil '+(st.profiles.length+1),note:'',v:v};
   st.profiles.push(p);st.sel=p.id;save();fire();return p;
 }
@@ -305,7 +263,7 @@ function shareUrl(page){
 w.addEventListener('hashchange',function(){if(/^#[dp]=/.test(location.hash))location.reload();});
 
 load();fixAll();
-w.BYD={rentTax:rentTax,RENO:RENO,RIDS:RIDS,renoTotal:renoTotal,fixReno:fixReno,st:st,PF:PF,BG:BG,EXP:EXP,ANN:ANN,BDEF:BDEF,PIDS:PIDS,BIDS:BIDS,cur:cur,calc:calc,save:save,expTotal:expTotal,annTotal:annTotal,
+w.BYD={RENO:RENO,RIDS:RIDS,renoTotal:renoTotal,fixReno:fixReno,st:st,PF:PF,BG:BG,EXP:EXP,ANN:ANN,BDEF:BDEF,PIDS:PIDS,BIDS:BIDS,cur:cur,calc:calc,save:save,expTotal:expTotal,annTotal:annTotal,
   kc:kc,fmtIn:fmtIn,parse:parse,sgn:sgn,esc:esc,pmt:pmt,
   select:select,addProfile:addProfile,dupProfile:dupProfile,delProfile:delProfile,resetAll:resetAll,shareUrl:shareUrl,
   mountNav:mountNav,mountChips:mountChips,onChange:onChange,fire:fire};

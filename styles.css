@@ -48,7 +48,7 @@ a{color:inherit;text-decoration:none}
 .v3 .mk,.mk.v3{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 
 /* variant cards */
-.vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
 .vcard{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px 22px 8px}
 .vcard::before{content:"";position:absolute;left:22px;right:22px;top:-1px;height:4px;border-radius:0 0 4px 4px;background:var(--c)}
 .vhead{display:flex;align-items:center;gap:10px}
@@ -156,7 +156,7 @@ tr.sel td,tr.sel th{background:var(--acc-soft)}
 .wf.tot{font-weight:700}
 
 /* summary */
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .tile{background:var(--raised);border:1px solid var(--line2);border-radius:14px;padding:14px}
 .tile .vh{font-size:13px;font-weight:600;white-space:normal}
 .tile .mid{font-size:20px;margin-top:8px}
@@ -224,7 +224,7 @@ tr.sel td,tr.sel th{background:var(--acc-soft)}
   .hrow{grid-template-columns:150px minmax(0,1fr) 120px}
   .wf{grid-template-columns:170px minmax(0,1fr) 100px}
   /* dvousloupcové výsledky */
-  .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"prof prof" "bud bud" "sank sank" "rsank rsank" "spine spine" "rok rok" "vyd vyd" "gr naj" "sh sh"}
+  .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"prof prof" "bud bud" "sank sank" "spine spine" "rok rok" "vyd vyd" "sh sh"}
   .cols{grid-template-columns:400px minmax(0,1fr)}
   .res .panel{grid-area:var(--ga);order:0}
 }
