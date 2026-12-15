@@ -257,7 +257,7 @@ var CSS='.bnav{display:flex;gap:6px;flex-wrap:wrap}.bnav a{padding:7px 14px;bord
 function injectCss(){if(document.getElementById('bydleni-shared-css'))return;var s=document.createElement('style');s.id='bydleni-shared-css';s.textContent=CSS;document.head.appendChild(s);}
 function mountNav(el,active){
   injectCss();
-  var pages=[['index.html','Základní kalkulačka','index'],['komplexni.html','Komplexní kalkulačka (BETA)','komplexni']];
+  var pages=[['index.html','Základní kalkulačka','index']];
   el.className='bnav';
   el.innerHTML=pages.map(function(p){return '<a href="'+p[0]+'"'+(p[2]===active?' aria-current="page"':'')+'>'+p[1]+'</a>';}).join('');
 }
