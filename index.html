@@ -51,6 +51,7 @@
 
 </div>
 <div id="tip" role="tooltip"></div>
+<div id="mbar" aria-label="Výsledek varianty Prodat a koupit"></div>
 <script src="shared.js"></script>
 <script>
 (function(){
@@ -403,6 +404,8 @@ function sankMain(x){
     '<div class="verdict"><h3>Můj názor</h3>'+op.map(function(x){return '<p>'+x+'</p>';}).join('')+
     '<p class="note">Je to pohled z čísel, která jsi zadal, a nejsem finanční poradce. Výsledek závisí na odhadech výdajů a úroku po refixaci. Přesné parametry ověř u banky.</p></div>');
 
+  var mb=document.getElementById('mbar');
+  if(mb)mb.innerHTML='<div class="mb-t"><span class="mb-l">Prodat a koupit: zbývá měsíčně</span><b class="'+ng(R.A.left).trim()+'">'+kc(R.A.left)+'</b></div><div class="mb-t"><span class="mb-l">za rok</span><b class="'+ng(R.A.yearLeft).trim()+'">'+kc(R.A.yearLeft)+'</b></div><button type="button" data-go="inputs">Vstupy</button><button type="button" data-go="out">Výsledky</button>';
   outEl.innerHTML='<div class="resA">'+sProf+sBud+sUsp+sSank+sSpine+sVyd+'</div><div class="resB">'+sRok+sSh+'</div>';
   var et=document.getElementById('expTot'),at=document.getElementById('annTot');
   if(et)et.textContent=kc(B.expTotal());
@@ -467,6 +470,7 @@ inEl.addEventListener('focusout',function(e){
   el.value=fmtIn(store(el.dataset.s)[el.dataset.k],+el.dataset.d);
 });
 document.addEventListener('click',function(e){
+  var go=e.target.closest&&e.target.closest('[data-go]');if(go){var tg=document.getElementById(go.dataset.go==='out'?'out':'inputs');if(tg)window.scrollTo({top:tg.getBoundingClientRect().top+window.scrollY-12,behavior:'smooth'});return;}
   var sk=e.target.closest&&e.target.closest('[data-sk]');if(sk){sankK=sk.dataset.sk;render();return;}
   var sp=e.target.closest&&e.target.closest('[data-sp]');if(sp){sankP=sp.dataset.sp;render();return;}
   var r=e.target.closest&&e.target.closest('[data-profile]');if(r){B.select(+r.dataset.profile);return;}

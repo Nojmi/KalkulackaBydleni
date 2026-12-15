@@ -103,7 +103,7 @@ function seed(){return [
 var st={base:clone(BDEF),exp:clone(EDEF),ann:clone(ADEF),profiles:seed(),sel:1,nextId:5};
 function isNum(x){return typeof x==='number'&&isFinite(x);}
 function renoTotal(v){var t=0;RIDS.forEach(function(k){if(isNum(v[k]))t+=v[k];});return t;}
-function fixReno(p){var v=p.v;if(!isNum(v.area))v.area=0;var any=RIDS.some(function(k){return isNum(v[k])&&v[k]>0;});
+function fixReno(p){var v=p.v;PIDS.forEach(function(k){if(!isNum(v[k]))v[k]=0;});var any=RIDS.some(function(k){return isNum(v[k])&&v[k]>0;});
   if(!any&&isNum(v.reno)&&v.reno>0)v.r10=v.reno;
   RIDS.forEach(function(k){if(!isNum(v[k]))v[k]=0;});v.reno=renoTotal(v);}
 function fixAll(){st.profiles.forEach(fixReno);}
@@ -265,6 +265,7 @@ function shareUrl(page){
 w.addEventListener('hashchange',function(){if(/^#[dp]=/.test(location.hash))location.reload();});
 
 load();fixAll();
+document.addEventListener('DOMContentLoaded',function(){var a=document.querySelector('nav.seg .seg-i.on');if(a&&a.scrollIntoView)try{a.scrollIntoView({inline:'center',block:'nearest'});}catch(e){}});
 w.BYD={RENO:RENO,RIDS:RIDS,renoTotal:renoTotal,fixReno:fixReno,st:st,PF:PF,BG:BG,EXP:EXP,ANN:ANN,BDEF:BDEF,PIDS:PIDS,BIDS:BIDS,cur:cur,calc:calc,save:save,expTotal:expTotal,annTotal:annTotal,
   kc:kc,fmtIn:fmtIn,parse:parse,sgn:sgn,esc:esc,pmt:pmt,
   select:select,addProfile:addProfile,dupProfile:dupProfile,delProfile:delProfile,resetAll:resetAll,shareUrl:shareUrl,

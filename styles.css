@@ -367,3 +367,59 @@ fieldset.grp:nth-of-type(6n+6),details.acc:nth-of-type(6n+6){--c:var(--s-rose)}
 
 .sankscroll{overflow-x:auto}.sank-st{max-height:calc(100vh - 190px)}.sank g.hl text{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}.sank .rib.kp{opacity:.5}
 @media (max-width:560px){.sank-st{min-width:760px;max-height:none}.sank-st text{font-size:14px}.sank-st text.v{font-size:13px}}
+
+/* ===== mobil: kompaktní, pohodlné ovládání palcem ===== */
+@media (max-width:699px){
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .logo{display:none}
+  .brand h1{font-size:18px}.lead{font-size:13.5px}
+  .top{padding:30px 0 12px;gap:10px}
+  nav.seg{border-radius:12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  nav.seg::-webkit-scrollbar{display:none}
+  nav.seg .seg-i{scroll-snap-align:start;min-height:42px}
+  /* profily: vodorovný pás */
+  .profiles{display:block}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;min-width:168px;scroll-snap-align:start}
+  .pacts{margin-top:6px;flex-wrap:nowrap}.pacts .ghost{flex:1;justify-content:center;padding:0 8px;font-size:13.5px}
+  /* tři varianty: přejíždění do stran */
+  .vgrid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px 20px;padding:2px 16px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .vgrid::-webkit-scrollbar{display:none}
+  .vgrid .vcard{flex:0 0 84%;scroll-snap-align:center;padding:20px 16px 4px}
+  .vcard .vrow{flex-direction:row;flex-wrap:nowrap;margin-top:10px;min-height:46px;padding:8px 0}
+  .vcard .vrow .val{margin-left:auto}
+  /* ovládací prvky */
+  .hz{flex-wrap:nowrap;gap:4px;justify-content:stretch}
+  .hz button{flex:1;min-width:0;padding:0;min-height:42px;font-size:13.5px;border-radius:10px}
+  .field:has(>input[type=range]){display:block}
+  .field:has(>input[type=range]) input{margin-top:6px}
+  .field label{line-height:1.3}
+  .tw{margin-left:-4px;margin-right:-4px}
+  .panel h2{font-size:19px}
+  .kp{grid-template-columns:minmax(0,1fr)}
+  /* sync chip nahoře, ať nepřekrývá obsah */
+  body{position:relative}
+  #syncChip{position:absolute!important;top:6px!important;right:8px!important;bottom:auto!important;left:auto!important;font-size:11px!important;padding:3px 9px!important;opacity:.9}
+  #syncPop{position:absolute!important;top:34px!important;right:8px!important;bottom:auto!important}
+}
+/* spodní lišta s výsledkem (jen index, jen mobil) */
+#mbar{display:none}
+@media (max-width:699px){
+  #mbar{display:flex;align-items:center;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+  #mbar .mb-t{display:flex;flex-direction:column;min-width:0;flex:1}
+  #mbar .mb-l{font-size:11px;color:var(--mut);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mbar b{font-size:17px;line-height:1.25;white-space:nowrap}
+  #mbar b.neg{color:var(--neg)}
+  #mbar button{flex:none;min-height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--raised);color:var(--ink);font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+}
+
+/* přepínače (horizont, fixace): vybraná volba je vidět, bez výchozího vzhledu tlačítka */
+.seg button.seg-i{border:0;background:transparent;cursor:pointer;font:inherit;font-weight:600;font-size:14px;color:var(--mut)}
+.seg button.seg-i[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+@media (max-width:699px){
+  .chips{scroll-padding-left:16px}
+  .seg[role="group"]{display:flex;flex-wrap:nowrap!important;gap:2px;padding:3px}
+  .seg[role="group"] button.seg-i{flex:1;min-width:0;padding:0;font-size:13.5px;min-height:42px;justify-content:center}
+}
+nav.seg{max-width:100%;overflow-x:auto;scrollbar-width:none}nav.seg::-webkit-scrollbar{display:none}nav.seg .seg-i{flex:none;white-space:nowrap}
